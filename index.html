@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>교토·오사카 여행 일정</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#24211d;--sub:#6f685e;--bg:#f6f3ec;--card:#fff;--line:#e3ddd1;--accent:#9b2d20;--stay:#1f4e79;--food:#b36b00;--star:#c79100}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+nav,main,#list,#map{min-width:0;max-width:100%}
+header{padding:14px 18px;border-bottom:3px solid var(--accent);background:var(--card)}
+header h1{margin:0;font-size:1.25rem} header p{margin:2px 0 0;color:var(--sub);font-size:.9rem}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 18px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;white-space:nowrap}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:14px;padding:0 18px 18px}
+#map{height:calc(100vh - 140px);min-height:360px;border-radius:12px;border:1px solid var(--line);position:sticky;top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.card.숙소{border-left-color:var(--stay);background:#eef4fa}
+.card.식당{border-left-color:var(--food)}
+.card.cand{border-left-color:var(--star);border-left-style:dashed}
+.card.idea{border-left-color:#999}
+.mark{display:inline-block;font-size:.75rem;font-weight:700;border-radius:6px;padding:0 6px;margin-right:6px;color:#fff;background:var(--accent)}
+.legend{font-size:.8rem;color:var(--sub);margin-top:4px}
+.legend .mark{margin-left:6px}
+h2.sub{font-size:.95rem;margin:16px 0 8px}
+.card.move{border-left-color:var(--line)}
+.card h3{margin:0;font-size:1rem}
+.time{font-weight:700;color:var(--accent);margin-right:6px}
+.jp,.note,.hint{color:var(--sub);font-size:.85rem}
+.tag{display:inline-block;font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:4px;color:var(--sub);font-weight:400}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;font-size:.85rem}
+.acts button{padding:2px 9px}
+.acts a{color:var(--stay)}
+h2{font-size:1.05rem;margin:4px 0 10px}
+.pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);color:#fff;font-size:12px;font-weight:700}
+.pin span{transform:rotate(45deg)}
+form input,form select{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+@media(max-width:760px){main{display:flex;flex-direction:column-reverse}#map{height:45vh;min-height:280px;position:static}}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><p id="period"></p>
+<div class="legend"><span class="mark" style="background:#9b2d20">##</span>갈 곳 <span class="mark" style="background:#c79100">#</span>후보지 <span class="mark" style="background:#b36b00">@</span>후보 식당 <span class="mark" style="background:#888">제안</span>임시(미정) <span class="mark" style="background:#1f4e79">🏠</span>숙소</div></header>
+<nav id="tabs"></nav>
+<main>
+  <section id="list"></section>
+  <div id="map"></div>
+</main>
+<script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const T = window.TRIP, KEY = "kyotoTrip.candidates.v1";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// 저장소: 브라우저가 막으면 메모리에만 보관
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch(e) { alert("이 브라우저에는 저장되지 않습니다. '내보내기'로 보관하세요."); } };
+
+let map = null, layer = null, tab = T.days[0].id, picked = null;
+if (window.L) {
+  map = L.map("map").setView([35.0, 135.76], 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+  layer = L.layerGroup().addTo(map);
+  map.on("click", e => {
+    if (tab !== "cand") return;
+    picked = e.latlng;
+    $("#pos").textContent = "선택한 위치: " + picked.lat.toFixed(5) + ", " + picked.lng.toFixed(5);
+  });
+} else $("#map").textContent = "지도를 불러오지 못했습니다. 인터넷 연결을 확인하세요.";
+
+$("#title").textContent = T.title;
+$("#period").textContent = T.period;
+
+const TABS = [...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["cand","★ 후보지"], ["all","전체 장소"]];
+
+const gmap = p => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.addr ? (p.jp ? p.jp.replace(/\s*\(.*\)$/, "") + " " : "") + p.addr : p.jp ? p.jp : p.lat + "," + p.lng);
+const MC = {"##":"#9b2d20","#":"#c79100","@":"#b36b00","제안":"#888"};
+const markOf = p => p.type === "후보" ? "★" : p.mark;
+const cls = p => p.type === "숙소" ? "숙소" : p.mark === "#" || p.mark === "@" || p.type === "후보" ? "cand" : p.mark === "제안" ? "idea" : p.type;
+const isSaved = id => saved.some(s => s.id === id);
+
+function card(id, p, extra = {}) {
+  const chk = p.check ? `<span class="tag">${esc(p.check)}</span>` : "";
+  const m = markOf(p);
+  const mk = m ? `<span class="mark" style="background:${MC[m] || "#c79100"}">${esc(m)}</span>` : "";
+  return `<div class="card ${esc(cls(p))}">
+    <h3>${extra.time ? `<span class="time">${esc(extra.time)}</span>` : ""}${mk}${p.type === "숙소" ? "🏠 " : ""}${esc(p.name)}${chk}</h3>
+    ${p.jp ? `<div class="jp">${esc(p.jp)}${p.hanja ? " · " + esc(p.hanja) : ""}</div>` : ""}
+    ${p.addr ? `<div class="jp">📍 ${esc(p.addr)}</div>` : ""}
+    ${extra.text ? `<div>${esc(extra.text)}</div>` : ""}
+    ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}
+    <div class="acts">
+      <button data-focus="${esc(id)}">지도에서 보기</button>
+      <button data-save="${esc(id)}">${isSaved(id) ? "★ 저장됨" : "☆ 후보 저장"}</button>
+      <a href="${gmap(p)}" target="_blank" rel="noopener">Google 지도</a>
+      ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">홈페이지</a>` : ""}
+    </div></div>`;
+}
+
+const find = id => T.places[id] || saved.find(s => s.id === id);
+const markers = {};
+function pin(p, label) {
+  const color = p.type === "숙소" ? "#1f4e79" : p.type === "후보" ? "#c79100" : MC[p.mark] || "#9b2d20";
+  return L.divIcon({className:"", iconSize:[28,28], iconAnchor:[14,30], popupAnchor:[0,-28],
+    html:`<div class="pin" style="background:${color}"><span>${p.type === "숙소" ? "🏠" : label}</span></div>`});
+}
+function draw(entries, route) {
+  if (!map) return;
+  layer.clearLayers(); for (const k in markers) delete markers[k];
+  const pts = [];
+  entries.forEach(([id, p, label]) => {
+    pts.push([p.lat, p.lng]);
+    if (markers[id]) return;
+    markers[id] = L.marker([p.lat, p.lng], {icon: pin(p, label)}).addTo(layer)
+      .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.jp || "")}`);
+  });
+  if (route && pts.length > 1) L.polyline(pts, {color:"#9b2d20", weight:3, opacity:.5, dashArray:"6 8"}).addTo(layer);
+  if (pts.length) map.fitBounds(pts, {padding:[35,35], maxZoom:15});
+}
+
+function render() {
+  $("#tabs").innerHTML = TABS.map(([id, l]) => `<button data-tab="${id}" class="${id === tab ? "on" : ""}">${esc(l)}</button>`).join("");
+  const day = T.days.find(d => d.id === tab);
+  const all = Object.entries(T.places);
+  let html = "", entries = [], route = false;
+  if (day) {
+    let n = 0;
+    html = `<h2>${esc(day.label)} · ${esc(day.title)}</h2>` + day.items.map(it => {
+      if (!it.place) return `<div class="card move"><span class="time">${esc(it.time)}</span>${esc(it.text)}</div>`;
+      const p = T.places[it.place];
+      // 첫날 공항 도착처럼 도시 밖 지점은 지도 범위에서 제외
+      if (it.place !== "kix") entries.push([it.place, p, ++n]);
+      return card(it.place, p, it);
+    }).join("") + `<p class="hint">지도의 점선은 방문 순서이며 실제 이동 경로가 아닙니다.</p>`;
+    route = true;
+  } else if (tab === "cand") {
+    const base = all.filter(([,p]) => p.mark === "#" || p.mark === "@");
+    const mine = saved.filter(s => !(T.places[s.id] && (T.places[s.id].mark === "#" || T.places[s.id].mark === "@")));
+    html = `<h2># 후보지 · @ 후보 식당 (${base.length})</h2>` + base.map(([id,p]) => card(id, p)).join("") +
+      `<h2 class="sub">★ 내가 저장한 곳 (${mine.length})</h2>` +
+      (mine.length ? mine.map(s => card(s.id, s)).join("") : `<p class="hint">장소 카드의 ☆ 버튼을 누르거나 아래에서 직접 추가하세요.</p>`) +
+      `<form id="add" class="card"><h3>직접 추가</h3>
+        <p class="hint" id="pos">지도를 눌러 위치를 먼저 선택하세요.</p>
+        <input name="name" placeholder="장소 이름" required maxlength="60">
+        <input name="note" placeholder="메모" maxlength="200">
+        <button type="submit">후보에 추가</button></form>
+      <div class="acts"><button id="exp">내보내기 (JSON)</button><label>가져오기 <input type="file" id="imp" accept=".json"></label></div>
+      <p class="hint">후보지는 이 기기의 이 브라우저에만 저장됩니다. 휴대폰과 PC 사이에는 내보내기·가져오기로 옮기세요.</p>`;
+    entries = [...base.map(([id,p]) => [id, p, p.mark]), ...mine.map(s => [s.id, s, "★"])];
+  } else {
+    const f = tab === "food" ? p => p.type === "식당" : tab === "stay" ? p => p.type === "숙소" : () => true;
+    const rows = all.filter(([,p]) => f(p));
+    const h = {food:"식당·먹거리", stay:"숙소", all:"전체 장소"}[tab];
+    html = `<h2>${h}</h2>` + rows.map(([id,p]) => card(id, p)).join("");
+    entries = rows.filter(([id]) => id !== "kix").map(([id,p], i) => [id, p, i + 1]);
+  }
+  $("#list").innerHTML = html;
+  draw(entries, route);
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; picked = null; render(); }
+  else if (b.dataset.focus) {
+    const id = b.dataset.focus, p = find(id);
+    if (!map || !p) return;
+    map.setView([p.lat, p.lng], 16);
+    if (markers[id]) markers[id].openPopup();
+    else L.popup().setLatLng([p.lat, p.lng]).setContent(esc(p.name)).openOn(map);
+    if (innerWidth <= 760) $("#map").scrollIntoView({behavior:"smooth"});
+  } else if (b.dataset.save) {
+    const id = b.dataset.save;
+    if (isSaved(id)) saved = saved.filter(s => s.id !== id);
+    else { const p = T.places[id]; saved.push({id, name:p.name, jp:p.jp, note:p.note, lat:p.lat, lng:p.lng, type:"후보"}); }
+    persist(); render();
+  } else if (b.id === "exp") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 2)], {type:"application/json"}));
+    a.download = "kyoto-candidates.json"; a.click(); URL.revokeObjectURL(a.href);
+  }
+});
+document.addEventListener("submit", e => {
+  if (e.target.id !== "add") return;
+  e.preventDefault();
+  if (!picked) { $("#pos").textContent = "먼저 지도를 눌러 위치를 선택하세요."; return; }
+  const f = new FormData(e.target);
+  saved.push({id:"u" + Date.now(), name:f.get("name"), note:f.get("note"), jp:"", lat:picked.lat, lng:picked.lng, type:"후보"});
+  picked = null; persist(); render();
+});
+document.addEventListener("change", async e => {
+  if (e.target.id !== "imp") return;
+  try {
+    const rows = JSON.parse(await e.target.files[0].text());
+    rows.forEach(r => {
+      if (typeof r.id === "string" && typeof r.name === "string" && Number.isFinite(r.lat) && Number.isFinite(r.lng) && !isSaved(r.id))
+        saved.push({id:r.id, name:r.name, jp:r.jp || "", note:r.note || "", lat:r.lat, lng:r.lng, type:"후보"});
+    });
+    persist(); render();
+  } catch(err) { alert("가져올 수 없는 파일입니다."); }
+});
+render();
+</script>
+</body>
+</html>
