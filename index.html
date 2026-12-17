@@ -35,6 +35,25 @@ table.t{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px}
 table.t th{text-align:left;background:#f1ece0;padding:5px 6px}
 table.t td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}
 .card.move{border-left-color:var(--line)}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#lockbtn{flex:none;font-weight:700}
+#lockbtn.open{background:#2e7d32;border-color:#2e7d32;color:#fff}
+#mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:2000;padding:16px}
+#mask .dlg{background:var(--card);border-radius:12px;padding:16px;width:100%;max-width:320px}
+#mask input{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:8px 0 4px;letter-spacing:.3em}
+#mask .err{color:var(--accent);font-size:.85rem;min-height:1.2em}
+#mask .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.asg{margin-top:6px;font-size:.82rem;color:var(--sub)}
+.assign{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.82rem;color:var(--sub)}
+.assign button{padding:1px 9px;font-size:.82rem}
+.ord{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ord button{padding:2px 10px}
+.ord button:disabled{opacity:.35;cursor:default}
+.ord .del{margin-left:auto;color:var(--accent)}
+.seq{display:inline-block;min-width:22px;text-align:center;font-weight:700;color:#fff;background:var(--accent);border-radius:50%;margin-right:6px;font-size:.8rem}
+.box{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:12px}
+.box textarea{width:100%;height:150px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:6px}
 .card h3{margin:0;font-size:1rem}
 .time{font-weight:700;color:var(--accent);margin-right:6px}
 .jp,.note,.hint{color:var(--sub);font-size:.85rem}
@@ -50,9 +69,16 @@ form input,form select{font:inherit;width:100%;padding:6px 8px;border:1px solid 
 </style>
 </head>
 <body>
-<header><h1 id="title"></h1><p id="period"></p>
-<div class="legend"><span class="mark" style="background:#9b2d20">##</span>갈 곳 <span class="mark" style="background:#c79100">#</span>후보지 <span class="mark" style="background:#b36b00">@</span>후보 식당 <span class="mark" style="background:#888">제안</span>임시(미정) <span class="mark" style="background:#1f4e79">🏠</span>숙소</div></header>
+<header><div><h1 id="title"></h1><p id="period"></p>
+<div class="legend"><span class="mark" style="background:#9b2d20">##</span>갈 곳 <span class="mark" style="background:#c79100">#</span>후보지 <span class="mark" style="background:#b36b00">@</span>후보 식당 <span class="mark" style="background:#888">제안</span>임시(미정) <span class="mark" style="background:#1f4e79">🏠</span>숙소</div></div>
+<button id="lockbtn" title="일정 편집 잠금"></button></header>
 <nav id="tabs"></nav>
+<div id="mask" hidden><form id="lockform" class="dlg" autocomplete="off">
+  <b id="lockttl"></b>
+  <input id="lockpw" type="password" inputmode="numeric" placeholder="비밀번호" autocomplete="off" maxlength="20">
+  <div class="err" id="lockerr"></div>
+  <div class="row"><button type="button" id="lockcancel">취소</button><button type="submit" class="on">확인</button></div>
+</form></div>
 <main>
   <section id="list"></section>
   <div id="map"></div>
@@ -69,7 +95,38 @@ let saved = [];
 try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch(e) { alert("이 브라우저에는 저장되지 않습니다. '내보내기'로 보관하세요."); } };
 
-let map = null, layer = null, tab = "kyoto", picked = null;
+// 일정(일차별 장소·순서): 저장본이 있으면 그것을, 없으면 data.js의 days를 씁니다
+const PKEY = "kyotoTrip.plan.v1";
+let plan = null, warned = false;
+try { plan = JSON.parse(localStorage.getItem(PKEY)); } catch(e) {}
+if (!plan || typeof plan !== "object") plan = null;
+const itemsOf = id => plan ? (Array.isArray(plan[id]) ? plan[id] : []) : (T.days.find(d => d.id === id)?.items || []);
+function editPlan(id, fn) {
+  if (!unlocked) return;
+  if (!plan) { plan = {}; T.days.forEach(d => plan[d.id] = d.items.map(x => ({...x}))); }
+  plan[id] = plan[id] || [];
+  fn(plan[id]);
+  try { localStorage.setItem(PKEY, JSON.stringify(plan)); }
+  catch(e) { if (!warned) { warned = true; alert("이 브라우저에는 저장되지 않습니다. 일정 내보내기로 보관하세요."); } }
+}
+
+// 잠금: 일정 편집(일차 배정·순서·빼기)은 비밀번호를 입력해야 열립니다. 페이지를 열 때마다 잠긴 상태로 시작합니다.
+const PW = "1234";
+let unlocked = false, lockMode = "";
+function paintLock() {
+  const b = $("#lockbtn");
+  b.textContent = unlocked ? "🔓 편집 중" : "🔒 잠김";
+  b.className = unlocked ? "open" : "";
+  b.title = unlocked ? "누르면 잠급니다(비밀번호 필요)" : "누르면 편집을 엽니다(비밀번호 필요)";
+}
+function askPw(mode) {
+  lockMode = mode;
+  $("#lockttl").textContent = mode === "unlock" ? "🔒 잠금 해제 · 비밀번호를 입력하세요" : "🔓 잠그기 · 비밀번호를 입력하세요";
+  $("#lockpw").value = ""; $("#lockerr").textContent = "";
+  $("#mask").hidden = false; $("#lockpw").focus();
+}
+
+let map = null, layer = null, tab = "kyoto", picked = null, codeOpen = false;
 if (window.L) {
   map = L.map("map").setView([35.0, 135.76], 12);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
@@ -95,6 +152,7 @@ const markOf = p => p.type === "후보" ? "★" : p.mark;
 const cls = p => p.type === "숙소" ? "숙소" : p.mark === "#" || p.mark === "@" || p.type === "후보" ? "cand" : p.mark === "제안" ? "idea" : p.type;
 const isSaved = id => saved.some(s => s.id === id);
 
+const assignable = p => p.type !== "교통";
 function card(id, p, extra = {}) {
   const chk = p.check ? `<span class="tag">${esc(p.check)}</span>` : "";
   const m = markOf(p);
@@ -110,10 +168,30 @@ function card(id, p, extra = {}) {
       <button data-save="${esc(id)}">${isSaved(id) ? "★ 저장됨" : "☆ 후보 저장"}</button>
       <a href="${gmap(p)}" target="_blank" rel="noopener">Google 지도</a>
       ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">홈페이지</a>` : ""}
-    </div></div>`;
+    </div>
+    ${extra.ord && !unlocked ? "" : extra.ord ? `<div class="ord">
+      <button data-mv="up" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}" ${extra.ord.i === 0 ? "disabled" : ""}>▲ 위로</button>
+      <button data-mv="down" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}" ${extra.ord.i === extra.ord.n - 1 ? "disabled" : ""}>▼ 아래로</button>
+      <button class="del" data-mv="del" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}">일차에서 빼기</button></div>`
+    : assignable(p) && !unlocked ? (() => { const ds = T.days.filter(d => itemsOf(d.id).some(x => x.place === id)).map(d => d.label); return ds.length ? `<div class="asg">📅 ${esc(ds.join(", "))}</div>` : ""; })()
+    : assignable(p) ? `<div class="assign">일차 배정: ${T.days.map(d => {
+        const on = itemsOf(d.id).some(x => x.place === id);
+        return `<button data-as="${esc(id)}" data-day="${esc(d.id)}" class="${on ? "on" : ""}" title="${esc(d.label)}에 ${on ? "빼기" : "넣기"}">${esc(d.label.replace("일차", ""))}${on ? " ✓" : ""}</button>`;
+      }).join("")}</div>` : ""}
+    </div>`;
 }
 
 const find = id => T.places[id] || saved.find(s => s.id === id);
+function planCode() {
+  const q = s => JSON.stringify(String(s ?? ""));
+  const lines = T.days.map(d => {
+    const its = itemsOf(d.id).map(x => x.place
+      ? (T.places[x.place] ? `{${x.time ? "time:" + q(x.time) + ", " : ""}place:${q(x.place)}${x.text ? ", text:" + q(x.text) : ""}}` : `/* 직접 추가한 후보 '${(find(x.place) || {}).name || x.place}'는 data.js places에 먼저 등록해야 합니다 */`)
+      : `{time:${q(x.time)}, text:${q(x.text)}}`).filter(Boolean);
+    return `    {id:${q(d.id)}, label:${q(d.label)}, title:${q(d.title)}, items:[${its.length ? "\n      " + its.join(",\n      ") + "\n    " : ""}]}`;
+  });
+  return "  days: [\n" + lines.join(",\n") + "\n  ]";
+}
 const markers = {};
 function pin(p, label) {
   const color = p.type === "숙소" ? "#1f4e79" : p.type === "교통" ? "#555" : p.type === "후보" ? "#c79100" : MC[p.mark] || "#9b2d20";
@@ -135,19 +213,33 @@ function draw(entries, route) {
 }
 
 function render() {
-  $("#tabs").innerHTML = TABS.map(([id, l]) => `<button data-tab="${id}" class="${id === tab ? "on" : ""}">${esc(l)}</button>`).join("");
+  $("#tabs").innerHTML = TABS.map(([id, l]) => {
+    const n = T.days.some(d => d.id === id) ? itemsOf(id).filter(x => x.place).length : 0;
+    return `<button data-tab="${id}" class="${id === tab ? "on" : ""}">${esc(l)}${n ? ` (${n})` : ""}</button>`;
+  }).join("");
   const day = T.days.find(d => d.id === tab);
   const all = Object.entries(T.places);
   let html = "", entries = [], route = false;
   if (day) {
     let n = 0;
-    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""}</h2>` + (day.items.length ? "" : `<div class="card move">아직 비어 있습니다. 교토·오사카 탭의 장소를 보고 함께 채워 가요.</div>`) + day.items.map(it => {
-      if (!it.place) return `<div class="card move"><span class="time">${esc(it.time)}</span>${esc(it.text)}</div>`;
-      const p = T.places[it.place];
-      // 첫날 공항 도착처럼 도시 밖 지점은 지도 범위에서 제외
-      if (it.place !== "kix") entries.push([it.place, p, ++n]);
-      return card(it.place, p, it);
-    }).join("") + (day.items.length ? `<p class="hint">지도의 점선은 방문 순서이며 실제 이동 경로가 아닙니다.</p>` : "");
+    const its = itemsOf(day.id);
+    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""} (${its.filter(x => x.place).length})</h2>` +
+      (its.length ? "" : `<div class="card move">아직 비어 있습니다. ${unlocked ? "교토·오사카·식당·숙소 탭의 장소 카드에서 <b>일차 배정</b> 버튼을 눌러 담아 보세요." : "오른쪽 위 🔒 버튼에서 비밀번호로 잠금을 풀면 장소를 담을 수 있습니다."}</div>`) +
+      its.map((it, i) => {
+        if (!it.place) return `<div class="card move"><span class="time">${esc(it.time)}</span>${esc(it.text)}</div>`;
+        const p = find(it.place);
+        if (!p) return `<div class="card move">(삭제되었거나 찾을 수 없는 장소: ${esc(it.place)}) <div class="ord"><button class="del" data-mv="del" data-day="${esc(day.id)}" data-idx="${i}">일차에서 빼기</button></div></div>`;
+        // 도시 밖 지점(공항)은 지도 범위에서 제외
+        if (it.place !== "kix") entries.push([it.place, p, ++n]);
+        return card(it.place, p, {...it, ord:{day:day.id, i, n:its.length}});
+      }).join("") +
+      (its.length ? `<p class="hint">지도의 점선은 방문 순서이며 실제 이동 경로가 아닙니다.</p>` : "") +
+      `<div class="box"><b>일정 저장·옮기기</b>
+        <p class="hint">${plan ? "이 기기의 브라우저에 저장된 일정을 보고 있습니다." : "아직 직접 바꾼 일정이 없습니다(data.js 기준)."} 휴대폰·PC 등 다른 기기와 공유하려면 아래 방법을 쓰세요.</p>
+        <div class="acts"><button id="pexp">일정 내보내기</button>${unlocked ? `<label>일정 가져오기 <input type="file" id="pimp" accept=".json"></label>` : ""}
+        <button id="pcode">data.js용 코드 보기</button>${unlocked ? `<button id="preset">저장본 지우기</button>` : ""}</div>
+        ${unlocked ? "" : `<p class="hint">🔒 잠겨 있어 일정을 바꿀 수 없습니다. 가져오기·지우기는 잠금을 풀어야 보입니다.</p>`}
+        ${codeOpen ? `<p class="hint">아래 내용을 복사해 data.js의 <code>days: [ ... ]</code> 부분을 통째로 바꿔 GitHub에 올리면 모든 기기에 반영됩니다.</p><textarea id="pcodeText" readonly>${esc(planCode())}</textarea>` : ""}</div>`;
     route = true;
   } else if (tab === "guide") {
     const G = window.GUIDE;
@@ -200,6 +292,37 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; picked = null; render(); }
   else if (b.dataset.gsec) { gsec = b.dataset.gsec; render(); }
+  else if (b.id === "lockbtn") askPw(unlocked ? "lock" : "unlock");
+  else if (b.id === "lockcancel") $("#mask").hidden = true;
+  else if (b.dataset.as && unlocked) {
+    const id = b.dataset.as, d = b.dataset.day;
+    editPlan(d, arr => {
+      if (arr.some(x => x.place === id)) { for (let i = arr.length - 1; i >= 0; i--) if (arr[i].place === id) arr.splice(i, 1); }
+      else arr.push({place:id});
+    });
+    const ys = scrollY; render(); scrollTo(0, ys);
+  }
+  else if (b.dataset.mv && unlocked) {
+    const d = b.dataset.day, i = +b.dataset.idx, m = b.dataset.mv;
+    editPlan(d, arr => {
+      if (m === "up" && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+      else if (m === "down" && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+      else if (m === "del") arr.splice(i, 1);
+    });
+    const ys = scrollY; render(); scrollTo(0, ys);
+  }
+  else if (b.id === "pcode") { codeOpen = !codeOpen; render(); if (codeOpen) { const t = $("#pcodeText"); try { t.select(); navigator.clipboard?.writeText(t.value); } catch(e) {} } }
+  else if (b.id === "preset" && unlocked) {
+    if (!confirm("이 브라우저에 저장된 일정을 지우고 data.js 기준으로 되돌릴까요?")) return;
+    plan = null; try { localStorage.removeItem(PKEY); } catch(e) {} render();
+  }
+  else if (b.id === "pexp") {
+    const out = {}, used = {};
+    T.days.forEach(d => { out[d.id] = itemsOf(d.id).map(x => ({...x})); out[d.id].forEach(x => { if (x.place && !T.places[x.place]) { const s = saved.find(c => c.id === x.place); if (s) used[s.id] = s; } }); });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({plan:out, candidates:Object.values(used)}, null, 2)], {type:"application/json"}));
+    a.download = "kyoto-plan.json"; a.click(); URL.revokeObjectURL(a.href);
+  }
   else if (b.dataset.focus) {
     const id = b.dataset.focus, p = find(id);
     if (!map || !p) return;
@@ -219,6 +342,13 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("submit", e => {
+  if (e.target.id === "lockform") {
+    e.preventDefault();
+    if ($("#lockpw").value !== PW) { $("#lockerr").textContent = "비밀번호가 맞지 않습니다."; $("#lockpw").value = ""; $("#lockpw").focus(); return; }
+    unlocked = lockMode === "unlock";
+    $("#mask").hidden = true; paintLock(); render();
+    return;
+  }
   if (e.target.id !== "add") return;
   e.preventDefault();
   if (!picked) { $("#pos").textContent = "먼저 지도를 눌러 위치를 선택하세요."; return; }
@@ -227,6 +357,31 @@ document.addEventListener("submit", e => {
   picked = null; persist(); render();
 });
 document.addEventListener("change", async e => {
+  if (e.target.id === "pimp") {
+    if (!unlocked) return;
+    try {
+      const data = JSON.parse(await e.target.files[0].text());
+      const src = data.plan || data;
+      (data.candidates || []).forEach(r => {
+        if (typeof r.id === "string" && typeof r.name === "string" && Number.isFinite(r.lat) && Number.isFinite(r.lng) && !isSaved(r.id))
+          saved.push({id:r.id, name:r.name, jp:r.jp || "", note:r.note || "", lat:r.lat, lng:r.lng, type:"후보"});
+      });
+      const next = {}; let dropped = 0;
+      T.days.forEach(d => {
+        next[d.id] = (Array.isArray(src[d.id]) ? src[d.id] : []).flatMap(x => {
+          if (x && typeof x.place === "string" && find(x.place)) return [{place:x.place, ...(x.time ? {time:String(x.time)} : {}), ...(x.text ? {text:String(x.text)} : {})}];
+          if (x && !x.place && typeof x.text === "string") return [{time:String(x.time || ""), text:x.text}];
+          dropped++; return [];
+        });
+      });
+      if (!confirm("가져온 일정으로 현재 저장본을 바꿀까요?")) return;
+      plan = next; persist();
+      try { localStorage.setItem(PKEY, JSON.stringify(plan)); } catch(err) {}
+      if (dropped) alert(dropped + "개 항목은 찾을 수 없는 장소라 제외했습니다.");
+      render();
+    } catch(err) { alert("가져올 수 없는 파일입니다."); }
+    return;
+  }
   if (e.target.id !== "imp") return;
   try {
     const rows = JSON.parse(await e.target.files[0].text());
@@ -237,6 +392,7 @@ document.addEventListener("change", async e => {
     persist(); render();
   } catch(err) { alert("가져올 수 없는 파일입니다."); }
 });
+paintLock();
 render();
 </script>
 </body>

@@ -14,7 +14,7 @@ window.TRIP = {
     gosho:    {city:"교토", mark:"##", name:"교토고쇼 (경복궁과 같은 곳)", jp:"京都御所",
                hanja:"御(어, 임금) 所(소, 곳)", type:"관광", lat:35.0254, lng:135.7621, check:"일부",
                addr:"Kyotogyoen, Kamigyo Ward, Kyoto, 602-0881",
-               note:"무료 · 9~3월 9:00~16:30(입장 15:50까지) · 월요일과 12/28~1/4 휴관 → 3일차 오전 배치"},
+               note:"무료 · 9~3월 9:00~16:30(입장 15:50까지) · 월요일과 12/28~1/4 휴관 (일정에 넣을 때 월요일은 피하세요)"},
     sanjusan: {city:"교토", mark:"##", name:"산주산겐도 (정말 볼만한 불상들)", jp:"三十三間堂",
                hanja:"三(삼, 셋) 十(십, 열) 三(삼, 셋) 間(간, 칸) 堂(당, 집)", type:"관광", lat:34.9879, lng:135.7717, check:"확인",
                addr:"657 Sanjusangendomawari, Higashiyama Ward, Kyoto, 605-0941",
