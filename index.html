@@ -45,6 +45,9 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
 #mask .err{color:var(--accent);font-size:.85rem;min-height:1.2em}
 #mask .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .asg{margin-top:6px;font-size:.82rem;color:var(--sub)}
+.naver{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.82rem;color:var(--sub)}
+.naver a{color:var(--stay)}
+.naver a.more{border:1px solid #03a94d;color:#03a94d;font-weight:700;border-radius:8px;padding:2px 10px;text-decoration:none;background:#f3fbf6}
 .assign{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.82rem;color:var(--sub)}
 .assign button{padding:1px 9px;font-size:.82rem}
 .ord{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -64,6 +67,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
 h2{font-size:1.05rem;margin:4px 0 10px}
 .pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);color:#fff;font-size:12px;font-weight:700}
 .pin span{transform:rotate(45deg)}
+form textarea,.card textarea{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;resize:vertical}
 form input,form select{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse}#map{height:45vh;min-height:280px;position:static}}
 </style>
@@ -112,6 +116,9 @@ function editPlan(id, fn) {
 
 // 잠금: 일정 편집(일차 배정·순서·빼기)은 비밀번호를 입력해야 열립니다. 페이지를 열 때마다 잠긴 상태로 시작합니다.
 const PW = "1234";
+// 카카오톡 오픈채팅(1:1) 링크를 넣으면 '카카오톡 채팅방 열기' 버튼이 나타납니다. 비워 두면 버튼이 숨겨집니다.
+// 예: "https://open.kakao.com/o/xxxxxxxx"  ※ 이 주소는 공개 페이지에 그대로 보입니다.
+const KAKAO_OPENCHAT_URL = "";
 let unlocked = false, lockMode = "";
 function paintLock() {
   const b = $("#lockbtn");
@@ -141,8 +148,9 @@ if (window.L) {
 $("#title").textContent = T.title;
 $("#period").textContent = T.period;
 
-const TABS = [["kyoto","교토"], ["osaka","오사카"], ...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["cand","★ 내 후보"], ["guide","안내"]];
+const TABS = [["kyoto","교토"], ["osaka","오사카"], ...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["cand","★ 내 후보"], ["guide","안내"], ["send","✉ 가고 싶은 곳"]];
 let gsec = "ride";
+let wish = {name:"", places:"", memo:""};
 const CITY = {kyoto:"교토", osaka:"오사카"};
 const GROUPS = [["##","## 갈 곳"], ["#","# 후보지"], ["@","@ 후보 식당"], ["제안","제안 (임시·미정)"]];
 
@@ -153,6 +161,18 @@ const cls = p => p.type === "숙소" ? "숙소" : p.mark === "#" || p.mark === "
 const isSaved = id => saved.some(s => s.id === id);
 
 const assignable = p => p.type !== "교통";
+// 네이버 검색 주소 (괄호 안 부연설명은 빼고 검색합니다. data.js에 q:"검색어"를 적으면 그 말로 검색합니다)
+const NV = "https://search.naver.com/search.naver?";
+function naverLinks(p) {
+  const q = encodeURIComponent((p.q || p.name || "").replace(/\s*[(（].*?[)）]\s*/g, " ").trim());
+  const blog = "ssc=tab.blog.all&sm=tab_opt&query=" + q;
+  return {
+    more: NV + blog + "&nso=so%3Ar%2Cp%3A1y",   // 블로그 · 관련도순 · 최근 1년
+    latest: NV + blog + "&nso=so%3Add%2Cp%3Aall", // 블로그 · 최신순
+    all: NV + "query=" + q,                      // 통합검색
+    map: "https://map.naver.com/p/search/" + q   // 네이버 지도
+  };
+}
 function card(id, p, extra = {}) {
   const chk = p.check ? `<span class="tag">${esc(p.check)}</span>` : "";
   const m = markOf(p);
@@ -169,6 +189,7 @@ function card(id, p, extra = {}) {
       <a href="${gmap(p)}" target="_blank" rel="noopener">Google 지도</a>
       ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">홈페이지</a>` : ""}
     </div>
+    ${(() => { const n = naverLinks(p); const a = 'target="_blank" rel="noopener noreferrer"'; return `<div class="naver">네이버 <a class="more" href="${n.more}" ${a}>자세히 보기 ↗</a><a href="${n.latest}" ${a}>최신순</a><a href="${n.all}" ${a}>통합검색</a><a href="${n.map}" ${a}>지도</a></div>`; })()}
     ${extra.ord && !unlocked ? "" : extra.ord ? `<div class="ord">
       <button data-mv="up" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}" ${extra.ord.i === 0 ? "disabled" : ""}>▲ 위로</button>
       <button data-mv="down" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}" ${extra.ord.i === extra.ord.n - 1 ? "disabled" : ""}>▼ 아래로</button>
@@ -182,6 +203,32 @@ function card(id, p, extra = {}) {
 }
 
 const find = id => T.places[id] || saved.find(s => s.id === id);
+function wishMsg() {
+  const lines = wish.places.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 30);
+  if (!lines.length) return "";
+  return ["[교토·오사카 여행] 가고 싶은 곳", wish.name.trim() ? "보낸 사람: " + wish.name.trim() : "", ...lines.map(s => "• " + s), wish.memo.trim() ? "메모: " + wish.memo.trim() : ""].filter(Boolean).join("\n");
+}
+function fillWish() {
+  const f = $("#wish"); if (!f) return;
+  f.name.value = wish.name; f.places.value = wish.places; f.memo.value = wish.memo;
+  $("#wishmsg").value = wishMsg();
+}
+async function copyWish() {
+  const t = $("#wishmsg"); t.value = wishMsg();
+  try { await navigator.clipboard.writeText(t.value); return true; }
+  catch(e) { t.select(); try { return document.execCommand("copy"); } catch(_) { return false; } }
+}
+async function sendWish(mode) {
+  const st = $("#wstat"), text = wishMsg();
+  if (!text) { st.textContent = "가고 싶은 곳을 먼저 한 줄 이상 적어 주세요."; return; }
+  if (mode === "share" && navigator.share) {
+    try { await navigator.share({title:"가고 싶은 곳", text}); st.textContent = "공유 창에서 카카오톡을 선택해 보내세요."; return; }
+    catch(e) { if (e.name === "AbortError") return; }
+  }
+  const ok = await copyWish();
+  st.textContent = ok ? "메시지를 복사했습니다. 카카오톡에서 붙여넣기 하세요." : "자동 복사가 안 됩니다. 위 미리보기를 길게 눌러 직접 복사하세요.";
+  if (mode === "open" && ok) window.open(KAKAO_OPENCHAT_URL, "_blank", "noopener");
+}
 function planCode() {
   const q = s => JSON.stringify(String(s ?? ""));
   const lines = T.days.map(d => {
@@ -223,7 +270,8 @@ function render() {
   if (day) {
     let n = 0;
     const its = itemsOf(day.id);
-    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""} (${its.filter(x => x.place).length})</h2>` +
+    const planBar = `<div class="card move" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="hint">${plan ? "📌 이 기기에 저장된 일정을 보고 있습니다." : "처음 상태(data.js 기준)입니다."}</span>${plan && unlocked ? `<button data-reset="1">🔄 초기화</button>` : plan ? `<span class="hint">초기화는 🔒 잠금을 풀어야 합니다</span>` : ""}</div>`;
+    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""} (${its.filter(x => x.place).length})</h2>` + planBar +
       (its.length ? "" : `<div class="card move">아직 비어 있습니다. ${unlocked ? "교토·오사카·식당·숙소 탭의 장소 카드에서 <b>일차 배정</b> 버튼을 눌러 담아 보세요." : "오른쪽 위 🔒 버튼에서 비밀번호로 잠금을 풀면 장소를 담을 수 있습니다."}</div>`) +
       its.map((it, i) => {
         if (!it.place) return `<div class="card move"><span class="time">${esc(it.time)}</span>${esc(it.text)}</div>`;
@@ -237,8 +285,8 @@ function render() {
       `<div class="box"><b>일정 저장·옮기기</b>
         <p class="hint">${plan ? "이 기기의 브라우저에 저장된 일정을 보고 있습니다." : "아직 직접 바꾼 일정이 없습니다(data.js 기준)."} 휴대폰·PC 등 다른 기기와 공유하려면 아래 방법을 쓰세요.</p>
         <div class="acts"><button id="pexp">일정 내보내기</button>${unlocked ? `<label>일정 가져오기 <input type="file" id="pimp" accept=".json"></label>` : ""}
-        <button id="pcode">data.js용 코드 보기</button>${unlocked ? `<button id="preset">저장본 지우기</button>` : ""}</div>
-        ${unlocked ? "" : `<p class="hint">🔒 잠겨 있어 일정을 바꿀 수 없습니다. 가져오기·지우기는 잠금을 풀어야 보입니다.</p>`}
+        <button id="pcode">data.js용 코드 보기</button>${unlocked && plan ? `<button data-reset="1">🔄 초기화</button>` : ""}</div>
+        ${unlocked ? "" : `<p class="hint">🔒 잠겨 있어 일정을 바꿀 수 없습니다. 가져오기·초기화는 잠금을 풀어야 보입니다.</p>`}
         ${codeOpen ? `<p class="hint">아래 내용을 복사해 data.js의 <code>days: [ ... ]</code> 부분을 통째로 바꿔 GitHub에 올리면 모든 기기에 반영됩니다.</p><textarea id="pcodeText" readonly>${esc(planCode())}</textarea>` : ""}</div>`;
     route = true;
   } else if (tab === "guide") {
@@ -254,6 +302,20 @@ function render() {
         (b.note ? `<p class="note">${esc(b.note)}</p>` : "") + `</div>`).join("") +
       `<p class="hint">${esc(G.note)}</p>`;
     entries = ["kix","kyotost","tawara","osakast","namba"].map((id, i) => [id, T.places[id], i + 1]);
+  } else if (tab === "send") {
+    html = `<h2>✉ 가고 싶은 곳 보내기</h2>
+      <p class="hint">가고 싶은 곳을 적으면 카카오톡 메시지로 만들어 줍니다. 이 페이지는 내용을 서버에 저장하거나 자동으로 전송하지 않으며, 아래 버튼을 눌러야 카카오톡 공유 창이 열립니다.</p>
+      <form id="wish" class="card" autocomplete="off">
+        <input name="name" placeholder="보내는 사람 (선택)" maxlength="30">
+        <textarea name="places" rows="4" maxlength="600" placeholder="가고 싶은 곳 (한 줄에 한 곳씩)"></textarea>
+        <textarea name="memo" rows="2" maxlength="300" placeholder="이유·메모 (선택)"></textarea>
+      </form>
+      <div class="card"><h3>보낼 메시지 미리보기</h3>
+        <textarea id="wishmsg" rows="7" readonly></textarea>
+        <div class="acts"><button id="wsend" class="on">카카오톡으로 보내기</button><button id="wcopy">메시지 복사</button>
+        ${/^https:\/\//.test(KAKAO_OPENCHAT_URL) ? `<button id="wopen">카카오톡 채팅방 열기</button>` : ""}</div>
+        <p class="hint" id="wstat">‘카카오톡으로 보내기’를 누르면 공유 창이 열립니다. 카카오톡을 고르고 받는 사람(여행 주인)을 선택하세요. 공유 창이 안 열리면 ‘메시지 복사’ 후 카카오톡에 붙여넣으세요.</p></div>`;
+    entries = all.filter(([,p]) => p.type === "관광" || p.type === "식당").map(([id,p]) => [id, p, p.mark === "제안" ? "·" : p.mark]);
   } else if (tab === "cand") {
     const mine = saved;
     html = `<h2>★ 내가 저장한 곳 (${mine.length})</h2>` +
@@ -285,6 +347,7 @@ function render() {
     }
   }
   $("#list").innerHTML = html;
+  if (tab === "send") fillWish();
   draw(entries, route);
 }
 
@@ -292,6 +355,9 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; picked = null; render(); }
   else if (b.dataset.gsec) { gsec = b.dataset.gsec; render(); }
+  else if (b.id === "wsend") sendWish("share");
+  else if (b.id === "wcopy") sendWish("copy");
+  else if (b.id === "wopen") sendWish("open");
   else if (b.id === "lockbtn") askPw(unlocked ? "lock" : "unlock");
   else if (b.id === "lockcancel") $("#mask").hidden = true;
   else if (b.dataset.as && unlocked) {
@@ -312,9 +378,10 @@ document.addEventListener("click", e => {
     const ys = scrollY; render(); scrollTo(0, ys);
   }
   else if (b.id === "pcode") { codeOpen = !codeOpen; render(); if (codeOpen) { const t = $("#pcodeText"); try { t.select(); navigator.clipboard?.writeText(t.value); } catch(e) {} } }
-  else if (b.id === "preset" && unlocked) {
-    if (!confirm("이 브라우저에 저장된 일정을 지우고 data.js 기준으로 되돌릴까요?")) return;
-    plan = null; try { localStorage.removeItem(PKEY); } catch(e) {} render();
+  else if (b.dataset.reset && unlocked) {
+    if (!confirm("1~4일차의 일차 배정과 순서를 모두 지우고, 처음 페이지 상태로 되돌립니다.\n(★ 내 후보는 그대로 남습니다.)\n\n초기화할까요?")) return;
+    plan = null; try { localStorage.removeItem(PKEY); } catch(e) {}
+    const ys = scrollY; render(); scrollTo(0, ys);
   }
   else if (b.id === "pexp") {
     const out = {}, used = {};
@@ -340,6 +407,11 @@ document.addEventListener("click", e => {
     a.href = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 2)], {type:"application/json"}));
     a.download = "kyoto-candidates.json"; a.click(); URL.revokeObjectURL(a.href);
   }
+});
+document.addEventListener("input", e => {
+  const f = e.target.form; if (!f || f.id !== "wish") return;
+  wish = {name:f.name.value, places:f.places.value, memo:f.memo.value};
+  $("#wishmsg").value = wishMsg();
 });
 document.addEventListener("submit", e => {
   if (e.target.id === "lockform") {
