@@ -27,6 +27,13 @@ main{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:14px;padding
 .legend{font-size:.8rem;color:var(--sub);margin-top:4px}
 .legend .mark{margin-left:6px}
 h2.sub{font-size:.95rem;margin:16px 0 8px}
+.card.guide{border-left-color:var(--stay)}
+.card.guide ul{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+.card.guide li{margin-bottom:5px}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+table.t{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px}
+table.t th{text-align:left;background:#f1ece0;padding:5px 6px}
+table.t td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}
 .card.move{border-left-color:var(--line)}
 .card h3{margin:0;font-size:1rem}
 .time{font-weight:700;color:var(--accent);margin-right:6px}
@@ -62,7 +69,7 @@ let saved = [];
 try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch(e) { alert("이 브라우저에는 저장되지 않습니다. '내보내기'로 보관하세요."); } };
 
-let map = null, layer = null, tab = T.days[0].id, picked = null;
+let map = null, layer = null, tab = "kyoto", picked = null;
 if (window.L) {
   map = L.map("map").setView([35.0, 135.76], 12);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
@@ -77,7 +84,10 @@ if (window.L) {
 $("#title").textContent = T.title;
 $("#period").textContent = T.period;
 
-const TABS = [...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["cand","★ 후보지"], ["all","전체 장소"]];
+const TABS = [["kyoto","교토"], ["osaka","오사카"], ...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["cand","★ 내 후보"], ["guide","안내"]];
+let gsec = "ride";
+const CITY = {kyoto:"교토", osaka:"오사카"};
+const GROUPS = [["##","## 갈 곳"], ["#","# 후보지"], ["@","@ 후보 식당"], ["제안","제안 (임시·미정)"]];
 
 const gmap = p => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.addr ? (p.jp ? p.jp.replace(/\s*\(.*\)$/, "") + " " : "") + p.addr : p.jp ? p.jp : p.lat + "," + p.lng);
 const MC = {"##":"#9b2d20","#":"#c79100","@":"#b36b00","제안":"#888"};
@@ -106,7 +116,7 @@ function card(id, p, extra = {}) {
 const find = id => T.places[id] || saved.find(s => s.id === id);
 const markers = {};
 function pin(p, label) {
-  const color = p.type === "숙소" ? "#1f4e79" : p.type === "후보" ? "#c79100" : MC[p.mark] || "#9b2d20";
+  const color = p.type === "숙소" ? "#1f4e79" : p.type === "교통" ? "#555" : p.type === "후보" ? "#c79100" : MC[p.mark] || "#9b2d20";
   return L.divIcon({className:"", iconSize:[28,28], iconAnchor:[14,30], popupAnchor:[0,-28],
     html:`<div class="pin" style="background:${color}"><span>${p.type === "숙소" ? "🏠" : label}</span></div>`});
 }
@@ -131,19 +141,30 @@ function render() {
   let html = "", entries = [], route = false;
   if (day) {
     let n = 0;
-    html = `<h2>${esc(day.label)} · ${esc(day.title)}</h2>` + day.items.map(it => {
+    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""}</h2>` + (day.items.length ? "" : `<div class="card move">아직 비어 있습니다. 교토·오사카 탭의 장소를 보고 함께 채워 가요.</div>`) + day.items.map(it => {
       if (!it.place) return `<div class="card move"><span class="time">${esc(it.time)}</span>${esc(it.text)}</div>`;
       const p = T.places[it.place];
       // 첫날 공항 도착처럼 도시 밖 지점은 지도 범위에서 제외
       if (it.place !== "kix") entries.push([it.place, p, ++n]);
       return card(it.place, p, it);
-    }).join("") + `<p class="hint">지도의 점선은 방문 순서이며 실제 이동 경로가 아닙니다.</p>`;
+    }).join("") + (day.items.length ? `<p class="hint">지도의 점선은 방문 순서이며 실제 이동 경로가 아닙니다.</p>` : "");
     route = true;
+  } else if (tab === "guide") {
+    const G = window.GUIDE;
+    const sec = G.sections.find(s => s.id === gsec) || G.sections[0];
+    const tbl = t => `<table class="t"><tr>${t.head.map(c => `<th>${esc(c)}</th>`).join("")}</tr>` +
+      t.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + `</table>`;
+    html = `<div class="subnav">${G.sections.map(s => `<button data-gsec="${s.id}" class="${s.id === sec.id ? "on" : ""}">${esc(s.label)}</button>`).join("")}</div>` +
+      (sec.intro ? `<p class="hint">${esc(sec.intro)}</p>` : "") +
+      sec.blocks.map(b => `<div class="card guide"><h3>${esc(b.h)}</h3>` +
+        (b.ul ? `<ul>${b.ul.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "") +
+        (b.table ? tbl(b.table) : "") +
+        (b.note ? `<p class="note">${esc(b.note)}</p>` : "") + `</div>`).join("") +
+      `<p class="hint">${esc(G.note)}</p>`;
+    entries = ["kix","kyotost","tawara","osakast","namba"].map((id, i) => [id, T.places[id], i + 1]);
   } else if (tab === "cand") {
-    const base = all.filter(([,p]) => p.mark === "#" || p.mark === "@");
-    const mine = saved.filter(s => !(T.places[s.id] && (T.places[s.id].mark === "#" || T.places[s.id].mark === "@")));
-    html = `<h2># 후보지 · @ 후보 식당 (${base.length})</h2>` + base.map(([id,p]) => card(id, p)).join("") +
-      `<h2 class="sub">★ 내가 저장한 곳 (${mine.length})</h2>` +
+    const mine = saved;
+    html = `<h2>★ 내가 저장한 곳 (${mine.length})</h2>` +
       (mine.length ? mine.map(s => card(s.id, s)).join("") : `<p class="hint">장소 카드의 ☆ 버튼을 누르거나 아래에서 직접 추가하세요.</p>`) +
       `<form id="add" class="card"><h3>직접 추가</h3>
         <p class="hint" id="pos">지도를 눌러 위치를 먼저 선택하세요.</p>
@@ -152,13 +173,24 @@ function render() {
         <button type="submit">후보에 추가</button></form>
       <div class="acts"><button id="exp">내보내기 (JSON)</button><label>가져오기 <input type="file" id="imp" accept=".json"></label></div>
       <p class="hint">후보지는 이 기기의 이 브라우저에만 저장됩니다. 휴대폰과 PC 사이에는 내보내기·가져오기로 옮기세요.</p>`;
-    entries = [...base.map(([id,p]) => [id, p, p.mark]), ...mine.map(s => [s.id, s, "★"])];
+    entries = mine.map(s => [s.id, s, "★"]);
   } else {
-    const f = tab === "food" ? p => p.type === "식당" : tab === "stay" ? p => p.type === "숙소" : () => true;
-    const rows = all.filter(([,p]) => f(p));
-    const h = {food:"식당·먹거리", stay:"숙소", all:"전체 장소"}[tab];
-    html = `<h2>${h}</h2>` + rows.map(([id,p]) => card(id, p)).join("");
-    entries = rows.filter(([id]) => id !== "kix").map(([id,p], i) => [id, p, i + 1]);
+    if (CITY[tab]) {
+      const rows = all.filter(([,p]) => p.city === CITY[tab] && (p.type === "관광" || p.type === "식당"));
+      html = `<h2>${CITY[tab]} 장소 목록 (${rows.length})</h2>`;
+      GROUPS.forEach(([m, label]) => {
+        const g = rows.filter(([,p]) => p.mark === m);
+        if (!g.length) return;
+        html += `<h2 class="sub">${esc(label)} (${g.length})</h2>` + g.map(([id,p]) => card(id, p)).join("");
+        g.forEach(([id,p]) => entries.push([id, p, m === "제안" ? "·" : m]));
+      });
+      if (!rows.length) html += `<p class="hint">아직 장소가 없습니다.</p>`;
+    } else {
+      const f = tab === "food" ? p => p.type === "식당" : p => p.type === "숙소";
+      const rows = all.filter(([,p]) => f(p));
+      html = `<h2>${tab === "food" ? "식당·먹거리" : "숙소"}</h2>` + rows.map(([id,p]) => card(id, p)).join("");
+      entries = rows.map(([id,p], i) => [id, p, i + 1]);
+    }
   }
   $("#list").innerHTML = html;
   draw(entries, route);
@@ -167,6 +199,7 @@ function render() {
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; picked = null; render(); }
+  else if (b.dataset.gsec) { gsec = b.dataset.gsec; render(); }
   else if (b.dataset.focus) {
     const id = b.dataset.focus, p = find(id);
     if (!map || !p) return;
