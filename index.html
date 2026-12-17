@@ -148,7 +148,7 @@ if (window.L) {
 $("#title").textContent = T.title;
 $("#period").textContent = T.period;
 
-const TABS = [["kyoto","교토"], ["osaka","오사카"], ...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["cand","★ 내 후보"], ["guide","안내"], ["send","✉ 가고 싶은 곳"]];
+const TABS = [["send","✉ 가고 싶은 곳"], ["kyoto","교토"], ["osaka","오사카"], ...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["cand","★ 내 후보"], ["guide","안내"]];
 let gsec = "ride";
 let wish = {name:"", places:"", memo:""};
 const CITY = {kyoto:"교토", osaka:"오사카"};
