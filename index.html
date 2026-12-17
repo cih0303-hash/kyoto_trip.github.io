@@ -16,7 +16,7 @@ header h1{margin:0;font-size:1.25rem} header p{margin:2px 0 0;color:var(--sub);f
 nav{display:flex;gap:6px;overflow-x:auto;padding:10px 18px}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;white-space:nowrap}
 button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-main{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:14px;padding:0 18px 18px}
+main{display:grid;grid-template-columns:minmax(300px,500px) 1fr;gap:14px;padding:0 18px 18px}
 #map{height:calc(100vh - 140px);min-height:360px;border-radius:12px;border:1px solid var(--line);position:sticky;top:10px}
 .card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .card.숙소{border-left-color:var(--stay);background:#eef4fa}
@@ -45,9 +45,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
 #mask .err{color:var(--accent);font-size:.85rem;min-height:1.2em}
 #mask .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .asg{margin-top:6px;font-size:.82rem;color:var(--sub)}
-.naver{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.82rem;color:var(--sub)}
-.naver a{color:var(--stay)}
-.naver a.more{border:1px solid #03a94d;color:#03a94d;font-weight:700;border-radius:8px;padding:2px 10px;text-decoration:none;background:#f3fbf6}
+.acts a.more{border:1px solid #03a94d;color:#03a94d;font-weight:700;border-radius:8px;padding:2px 10px;text-decoration:none;background:#f3fbf6}
 .assign{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.82rem;color:var(--sub)}
 .assign button{padding:1px 9px;font-size:.82rem}
 .ord{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -69,6 +67,7 @@ h2{font-size:1.05rem;margin:4px 0 10px}
 .pin span{transform:rotate(45deg)}
 form textarea,.card textarea{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;resize:vertical}
 form input,form select{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+@media(max-width:480px){main{padding:0 12px 18px}.card{padding:10px 9px}.acts{gap:3px}.acts button,.acts a{font-size:.72rem}.acts button{padding:2px 5px}.acts a.more{padding:2px 5px}}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse}#map{height:45vh;min-height:280px;position:static}}
 </style>
 </head>
@@ -167,10 +166,7 @@ function naverLinks(p) {
   const q = encodeURIComponent((p.q || p.name || "").replace(/\s*[(（].*?[)）]\s*/g, " ").trim());
   const blog = "ssc=tab.blog.all&sm=tab_opt&query=" + q;
   return {
-    more: NV + blog + "&nso=so%3Ar%2Cp%3A1y",   // 블로그 · 관련도순 · 최근 1년
-    latest: NV + blog + "&nso=so%3Add%2Cp%3Aall", // 블로그 · 최신순
-    all: NV + "query=" + q,                      // 통합검색
-    map: "https://map.naver.com/p/search/" + q   // 네이버 지도
+    more: NV + blog + "&nso=so%3Ar%2Cp%3A1y"   // 블로그 · 관련도순 · 최근 1년
   };
 }
 function card(id, p, extra = {}) {
@@ -188,8 +184,8 @@ function card(id, p, extra = {}) {
       <button data-save="${esc(id)}">${isSaved(id) ? "★ 저장됨" : "☆ 후보 저장"}</button>
       <a href="${gmap(p)}" target="_blank" rel="noopener">Google 지도</a>
       ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">홈페이지</a>` : ""}
+      <a class="more" href="${naverLinks(p).more}" target="_blank" rel="noopener noreferrer" title="네이버 블로그 후기 (최근 1년, 관련도순)">자세히 보기 ↗</a>
     </div>
-    ${(() => { const n = naverLinks(p); const a = 'target="_blank" rel="noopener noreferrer"'; return `<div class="naver">네이버 <a class="more" href="${n.more}" ${a}>자세히 보기 ↗</a><a href="${n.latest}" ${a}>최신순</a><a href="${n.all}" ${a}>통합검색</a><a href="${n.map}" ${a}>지도</a></div>`; })()}
     ${extra.ord && !unlocked ? "" : extra.ord ? `<div class="ord">
       <button data-mv="up" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}" ${extra.ord.i === 0 ? "disabled" : ""}>▲ 위로</button>
       <button data-mv="down" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}" ${extra.ord.i === extra.ord.n - 1 ? "disabled" : ""}>▼ 아래로</button>
