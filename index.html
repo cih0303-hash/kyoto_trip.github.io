@@ -73,7 +73,7 @@ form input,form select{font:inherit;width:100%;padding:6px 8px;border:1px solid 
 </head>
 <body>
 <header><div><h1 id="title"></h1><p id="period"></p>
-<div class="legend"><span class="mark" style="background:#9b2d20">##</span>갈 곳 <span class="mark" style="background:#c79100">#</span>후보지 <span class="mark" style="background:#b36b00">@</span>후보 식당 <span class="mark" style="background:#888">제안</span>임시(미정) <span class="mark" style="background:#1f4e79">🏠</span>숙소</div></div>
+<div class="legend"><span class="mark" style="background:#333">역</span>주요 역 <span class="mark" style="background:#9b2d20">##</span>갈 곳 <span class="mark" style="background:#c79100">#</span>후보지 <span class="mark" style="background:#b36b00">@</span>후보 식당 <span class="mark" style="background:#888">제안</span>임시(미정) <span class="mark" style="background:#1f4e79">🏠</span>숙소</div></div>
 <button id="lockbtn" title="일정 편집 잠금"></button></header>
 <nav id="tabs"></nav>
 <div id="mask" hidden><form id="lockform" class="dlg" autocomplete="off">
@@ -151,10 +151,10 @@ const TABS = [["send","✉ 가고 싶은 곳"], ["kyoto","교토"], ["osaka","�
 let gsec = "ride";
 let wish = {name:"", places:"", memo:""};
 const CITY = {kyoto:"교토", osaka:"오사카"};
-const GROUPS = [["##","## 갈 곳"], ["#","# 후보지"], ["@","@ 후보 식당"], ["제안","제안 (임시·미정)"]];
+const GROUPS = [["역","🚉 주요 역"], ["##","## 갈 곳"], ["#","# 후보지"], ["@","@ 후보 식당"], ["제안","제안 (임시·미정)"]];
 
 const gmap = p => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.addr ? (p.jp ? p.jp.replace(/\s*\(.*\)$/, "") + " " : "") + p.addr : p.jp ? p.jp : p.lat + "," + p.lng);
-const MC = {"##":"#9b2d20","#":"#c79100","@":"#b36b00","제안":"#888"};
+const MC = {"역":"#333", "##":"#9b2d20","#":"#c79100","@":"#b36b00","제안":"#888"};
 const markOf = p => p.type === "후보" ? "★" : p.mark;
 const cls = p => p.type === "숙소" ? "숙소" : p.mark === "#" || p.mark === "@" || p.type === "후보" ? "cand" : p.mark === "제안" ? "idea" : p.type;
 const isSaved = id => saved.some(s => s.id === id);
@@ -237,7 +237,7 @@ function planCode() {
 }
 const markers = {};
 function pin(p, label) {
-  const color = p.type === "숙소" ? "#1f4e79" : p.type === "교통" ? "#555" : p.type === "후보" ? "#c79100" : MC[p.mark] || "#9b2d20";
+  const color = p.type === "숙소" ? "#1f4e79" : p.type === "교통" ? "#333" : p.type === "후보" ? "#c79100" : MC[p.mark] || "#9b2d20";
   return L.divIcon({className:"", iconSize:[28,28], iconAnchor:[14,30], popupAnchor:[0,-28],
     html:`<div class="pin" style="background:${color}"><span>${p.type === "숙소" ? "🏠" : label}</span></div>`});
 }
@@ -326,8 +326,8 @@ function render() {
     entries = mine.map(s => [s.id, s, "★"]);
   } else {
     if (CITY[tab]) {
-      const rows = all.filter(([,p]) => p.city === CITY[tab] && (p.type === "관광" || p.type === "식당"));
-      html = `<h2>${CITY[tab]} 장소 목록 (${rows.length})</h2>`;
+      const rows = all.filter(([,p]) => p.city === CITY[tab] && (p.type === "관광" || p.type === "식당" || p.mark === "역"));
+      html = `<h2>${CITY[tab]} 장소 목록 (${rows.filter(([,p]) => p.mark !== "역").length})</h2>`;
       GROUPS.forEach(([m, label]) => {
         const g = rows.filter(([,p]) => p.mark === m);
         if (!g.length) return;
