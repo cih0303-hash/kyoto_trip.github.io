@@ -255,7 +255,7 @@ function draw(entries, route) {
   entries.forEach(([id, p, label]) => {
     pts.push([p.lat, p.lng]);
     if (markers[id]) return;
-    markers[id] = L.marker([p.lat, p.lng], {icon: pin(p, label)}).addTo(layer)
+    markers[id] = L.marker([p.lat, p.lng], {icon: pin(p, label), zIndexOffset: p.type === "숙소" ? 2000 : 0}).addTo(layer)
       .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.jp || "")}`);
   });
   if (route && pts.length > 1) L.polyline(pts, {color:"#9b2d20", weight:3, opacity:.5, dashArray:"6 8"}).addTo(layer);
