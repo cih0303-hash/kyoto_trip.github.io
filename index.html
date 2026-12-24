@@ -36,6 +36,15 @@ table.t th{text-align:left;background:#f1ece0;padding:5px 6px}
 table.t td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}
 .card.move{border-left-color:var(--line)}
 [hidden]{display:none!important}
+#wx{padding:0 18px 10px}
+#wx .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:640px}
+#wx .row button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:10px;line-height:1.35;font-size:.76rem;word-break:keep-all;text-align:center;background:var(--card);color:inherit}
+#wx .row button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#wx .ico{font-size:1.4rem}
+#wx .t{font-weight:700;font-size:.85rem}
+#wx p{margin:5px 0 0;font-size:.72rem;color:var(--sub)}
+#wx p button{font-size:.72rem;padding:0 8px}
+@media(max-width:480px){#wx{padding:0 12px 10px}}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 #lockbtn{flex:none;font-weight:700}
 #lockbtn.open{background:#2e7d32;border-color:#2e7d32;color:#fff}
@@ -76,6 +85,7 @@ form input,form select{font:inherit;width:100%;padding:6px 8px;border:1px solid 
 <div class="legend"><span class="mark" style="background:#333">역</span>주요 역 <span class="mark" style="background:#9b2d20">##</span>갈 곳 <span class="mark" style="background:#c79100">#</span>후보지 <span class="mark" style="background:#b36b00">@</span>후보 식당 <span class="mark" style="background:#888">제안</span>임시(미정) <span class="mark" style="background:#1f4e79">🏠</span>숙소</div></div>
 <button id="lockbtn" title="일정 편집 잠금"></button></header>
 <nav id="tabs"></nav>
+<section id="wx" aria-label="여행 날씨 예보"></section>
 <div id="mask" hidden><form id="lockform" class="dlg" autocomplete="off">
   <b id="lockttl"></b>
   <input id="lockpw" type="password" inputmode="numeric" placeholder="비밀번호" autocomplete="off" maxlength="20">
@@ -474,8 +484,77 @@ document.addEventListener("change", async e => {
     persist(); render();
   } catch(err) { alert("가져올 수 없는 파일입니다."); }
 });
+// ── 날씨 (Open-Meteo, API 키 없음). 여행 날짜가 바뀌면 date만 고치세요. 위치는 그날 숙소입니다.
+const WX_DAYS = [
+  {tab:"d1", date:"2027-01-03", city:"교토", at:"tawara"},
+  {tab:"d2", date:"2027-01-04", city:"교토", at:"tawara"},
+  {tab:"d3", date:"2027-01-05", city:"오사카", at:"osakahotel"},
+  {tab:"d4", date:"2027-01-06", city:"오사카", at:"osakahotel"}
+];
+const WX_TTL = 30 * 60 * 1000;
+let wxData = {}, wxAt = 0, wxBusy = false, wxFail = false;
+function wxKind(c) {
+  if (c === 0) return ["☀️","맑음"];
+  if (c === 1) return ["🌤️","대체로 맑음"];
+  if (c === 2) return ["⛅","구름 조금"];
+  if (c === 3) return ["☁️","흐림"];
+  if (c === 45 || c === 48) return ["🌫️","안개"];
+  if (c >= 51 && c <= 57) return ["🌦️","이슬비"];
+  if (c >= 61 && c <= 67) return ["🌧️","비"];
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ["🌨️","눈"];
+  if (c >= 80 && c <= 82) return ["🌦️","소나기"];
+  if (c >= 95) return ["⛈️","뇌우"];
+  return ["❔","정보 없음"];
+}
+function paintWx() {
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tokyo"}).format(new Date());
+  const cells = WX_DAYS.map((w, i) => {
+    const d = wxData[w.at]?.[w.date];
+    let body;
+    if (d) {
+      const [ico, txt] = wxKind(d.code);
+      body = `<span class="ico">${ico}</span><span>${txt}</span><span class="t">${Math.round(d.min)}° / ${Math.round(d.max)}°</span><span>비·눈 ${d.pop == null ? "-" : d.pop + "%"}</span>`;
+    } else {
+      const msg = w.date < today ? "지난 일정" : wxFail ? "불러오기 실패" : wxAt ? "예보 전" : "불러오는 중";
+      body = `<span class="ico">⏳</span><span>${msg}</span>`;
+    }
+    return `<button data-tab="${w.tab}" class="${tab === w.tab ? "on" : ""}"><b>${i + 1}일차 ${w.city}</b>${body}</button>`;
+  }).join("");
+  const when = wxAt ? new Date(wxAt).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"}) + " 갱신" : "";
+  $("#wx").innerHTML = `<div class="row">${cells}</div><p>숙소 위치 기준 최저/최고 기온 · ${wxFail ? "최신 예보를 가져오지 못했습니다. " : ""}${when} <button id="wxr">새로고침</button> · 예보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) · 먼 날짜일수록 빗나갈 수 있습니다</p>`;
+}
+async function loadWx() {
+  if (wxBusy) return;
+  wxBusy = true;
+  try {
+    const next = {};
+    await Promise.all([...new Set(WX_DAYS.map(w => w.at))].map(async id => {
+      const p = T.places[id];
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=16`, {cache:"no-store"});
+      if (!r.ok) throw new Error(r.status);
+      const d = (await r.json()).daily;
+      next[id] = {};
+      d.time.forEach((day, i) => {
+        if (d.temperature_2m_max[i] != null && d.temperature_2m_min[i] != null)
+          next[id][day] = {code:d.weather_code[i], max:d.temperature_2m_max[i], min:d.temperature_2m_min[i], pop:d.precipitation_probability_max?.[i]};
+      });
+    }));
+    wxData = next; wxAt = Date.now(); wxFail = false;
+  } catch (e) { wxFail = true; }
+  wxBusy = false;
+  paintWx();
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#wxr")) loadWx();
+  else if (e.target.closest("button[data-tab]")) paintWx();
+});
+setInterval(loadWx, WX_TTL);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - wxAt > WX_TTL) loadWx(); });
+
 paintLock();
 render();
+paintWx();
+loadWx();
 </script>
 </body>
 </html>
