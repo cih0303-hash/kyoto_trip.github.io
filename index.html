@@ -171,7 +171,7 @@ if (window.L) {
 $("#title").textContent = T.title;
 $("#period").textContent = T.period;
 
-const TABS = [["send","✉ 가고 싶은 곳"], ["kyoto","교토"], ["osaka","오사카"], ...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["cand","★ 내 후보"], ["guide","안내"]];
+const TABS = [["kyoto","교토"], ["osaka","오사카"], ...T.days.map(d => [d.id, d.label]), ["food","식당"], ["stay","숙소"], ["guide","안내"]];
 let gsec = "ride";
 let wish = {name:"", places:"", memo:""};
 const CITY = {kyoto:"교토", osaka:"오사카"};
@@ -205,7 +205,6 @@ function card(id, p, extra = {}) {
     ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}
     <div class="acts">
       <button data-focus="${esc(id)}">지도에서 보기</button>
-      <button data-save="${esc(id)}">${isSaved(id) ? "★ 저장됨" : "☆ 후보 저장"}</button>
       <a href="${gmap(p)}" target="_blank" rel="noopener">Google 지도</a>
       ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">홈페이지</a>` : ""}
       <a class="more" href="${naverLinks(p).more}" target="_blank" rel="noopener noreferrer" title="네이버 블로그 후기 (최근 1년, 관련도순)">자세히 보기 ↗</a>
@@ -293,7 +292,7 @@ function flowSvg(dayId, its) {
   let n = 0;
   its.forEach(x => {
     if (x.free) { const names = x.free.map(id => find(id)?.name).filter(Boolean); if (names.length) nodes.push({free:names}); }
-    else if (x.place && find(x.place) && x.place !== "kix") nodes.push({num:++n, name:find(x.place).name});
+    else if (x.place && find(x.place) && x.place !== "kix") nodes.push(find(x.place).type === "숙소" ? {stay:x.place, memo:" · 짐 맡기기"} : {num:++n, name:find(x.place).name});
   });
   nodes.push(stay("bottom") || (dayId === "d4" ? {stay:"kix"} : null));
   let y = 8, prev = null, lines = "", marks = "";
@@ -311,7 +310,7 @@ function flowSvg(dayId, its) {
       if (node.num) marks += `<circle cx="${x}" cy="${cy}" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/>` +
         txt(x, cy + 6, node.num, 'text-anchor="middle" font-weight="700" font-size="17"') + txt(x + 30, cy + 5, node.name);
       else marks += txt(x, cy + 5, node.stay === "kix" ? "공항" : "숙소", 'text-anchor="middle" font-weight="700" font-size="17" style="fill:var(--accent)"') +
-        txt(x + 30, cy + 5, T.places[node.stay].name, 'style="fill:var(--accent)"');
+        txt(x + 30, cy + 5, T.places[node.stay].name + (node.memo || ""), 'style="fill:var(--accent)"');
       top = cy - 18; bottom = cy + 18;
     }
     if (prev) lines += `<line x1="${prev.x}" y1="${prev.y}" x2="${x}" y2="${top - 4}" stroke="currentColor" stroke-width="2"/>`;
@@ -323,7 +322,7 @@ function flowSvg(dayId, its) {
 
 function render() {
   $("#tabs").innerHTML = TABS.map(([id, l]) => {
-    const n = T.days.some(d => d.id === id) ? itemsOf(id).flatMap(idsOf).length : 0;
+    const n = T.days.some(d => d.id === id) ? itemsOf(id).flatMap(idsOf).filter(v => find(v)?.type !== "숙소").length : 0;
     return `<button data-tab="${id}" class="${id === tab ? "on" : ""}">${esc(l)}${n ? ` (${n})` : ""}</button>`;
   }).join("");
   const day = T.days.find(d => d.id === tab);
@@ -334,13 +333,13 @@ function render() {
     const its = itemsOf(day.id);
     const stayCard = pos => {
       const s = (STAYS[day.id] || {})[pos];
-      if (!s || !T.places[s[0]] || its.some(x => x.place === s[0])) return "";
+      if (!s || !T.places[s[0]] || (pos === "top" ? its[0] : its[its.length - 1])?.place === s[0]) return "";
       entries.push([s[0], T.places[s[0]], s[0] === "kix" ? "✈" : "🏠"]);
       return card(s[0], T.places[s[0]], {text:s[1], fixed:true});
     };
     const stayTop = stayCard("top");
     const planBar = `<div class="card move" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="hint">${plan ? "📌 이 기기에 저장된 일정을 보고 있습니다." : "처음 상태(data.js 기준)입니다."}</span>${plan && unlocked ? `<button data-reset="1">🔄 초기화</button>` : plan ? `<span class="hint">초기화는 🔒 잠금을 풀어야 합니다</span>` : ""}</div>`;
-    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""} (${its.flatMap(idsOf).length})</h2>` + flowSvg(day.id, its) + planBar + stayTop +
+    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""} (${its.flatMap(idsOf).filter(v => find(v)?.type !== "숙소").length})</h2>` + flowSvg(day.id, its) + planBar + stayTop +
       (its.length ? "" : `<div class="card move">아직 비어 있습니다. ${unlocked ? "교토·오사카·식당·숙소 탭의 장소 카드에서 <b>일차 배정</b> 버튼을 눌러 담아 보세요." : "오른쪽 위 🔒 버튼에서 비밀번호로 잠금을 풀면 장소를 담을 수 있습니다."}</div>`) +
       its.map((it, i) => {
         if (it.free) {
@@ -355,7 +354,7 @@ function render() {
         const p = find(it.place);
         if (!p) return `<div class="card move">(삭제되었거나 찾을 수 없는 장소: ${esc(it.place)}) <div class="ord"><button class="del" data-mv="del" data-day="${esc(day.id)}" data-idx="${i}">일차에서 빼기</button></div></div>`;
         // 도시 밖 지점(공항)은 지도 범위에서 제외
-        if (it.place !== "kix") entries.push([it.place, p, ++n]);
+        if (it.place !== "kix") entries.push([it.place, p, p.type === "숙소" ? "🏠" : ++n]);
         return card(it.place, p, {...it, ord:{day:day.id, i, n:its.length}});
       }).join("") + stayCard("bottom") +
       (its.length ? `<p class="hint">지도의 점선은 방문 순서이며 실제 이동 경로가 아닙니다.</p>` : "") +
@@ -461,7 +460,7 @@ document.addEventListener("click", e => {
   }
   else if (b.id === "pcode") { codeOpen = !codeOpen; render(); if (codeOpen) { const t = $("#pcodeText"); try { t.select(); navigator.clipboard?.writeText(t.value); } catch(e) {} } }
   else if (b.dataset.reset && unlocked) {
-    if (!confirm("1~4일차의 일차 배정과 순서를 모두 지우고, 처음 페이지 상태로 되돌립니다.\n(★ 내 후보는 그대로 남습니다.)\n\n초기화할까요?")) return;
+    if (!confirm("1~4일차의 일차 배정과 순서를 모두 지우고, 처음 페이지 상태로 되돌립니다.\n\n초기화할까요?")) return;
     plan = null; try { localStorage.removeItem(PKEY); } catch(e) {}
     const ys = scrollY; render(); scrollTo(0, ys);
   }
