@@ -121,11 +121,8 @@ window.TRIP = {
       {text:"간사이공항 도착(오전) → 교토 이동"},
       {text:"숙소에 짐 맡기기 (체크인 16:00 전 보관이 되는지 미리 문의)"},
       {text:"점심 식사"},
-      {place:"sanjusan", text:"접수 마감 15:30 · 먼저 들르기"},
-      {place:"museum"},
-      {place:"mimizuka"},
-      {place:"kiyomizu"},
-      {place:"kamogawa", text:"내려와서 강변 산책"},
+      {place:"kamogawa", text:"강변 산책"},
+      {free:["sanjusan","mimizuka","kiyomizu","museum","momak"], text:"산주산겐도는 접수 마감 15:30 · 근대미술관은 1일차 휴관"},
       {text:"저녁 식사 → 숙소"}
     ]},
     {id:"d2", label:"2일차", title:"아라시야마 · 도시샤", items:[
