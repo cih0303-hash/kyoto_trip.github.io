@@ -119,7 +119,7 @@ window.TRIP = {
   days: [
     {id:"d1", label:"1일차", title:"교토 히가시야마", items:[
       {text:"간사이공항 도착(오전) → 교토 이동"},
-      {text:"숙소에 짐 맡기기 (체크인 16:00 전 보관이 되는지 미리 문의)"},
+      {text:"숙소에 짐 맡기기 (체크인 16시. 그러나 11시-13시 사이 짐 맡기는것 가능)"},
       {text:"점심 식사"},
       {place:"kamogawa", text:"강변 산책"},
       {free:["sanjusan","mimizuka","kiyomizu","museum","momak"], text:"산주산겐도는 접수 마감 15:30 · 근대미술관은 1일차 휴관"},
