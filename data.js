@@ -125,16 +125,16 @@ window.TRIP = {
       {free:["sanjusan","mimizuka","kiyomizu","museum","momak"], text:"산주산겐도는 접수 마감 15:30 · 근대미술관은 1일차 휴관"},
       {text:"저녁 식사 → 숙소"}
     ]},
-    {id:"d2", label:"2일차", title:"아라시야마 · 도시샤", items:[
+    {id:"d2", label:"2일차", title:"아라시야마", items:[
       {place:"chikurin", text:"아침 일찍"},
       {place:"unasho", text:"점심 장어덮밥 (히로카와는 월요일 휴무라 대신 넣음)"},
-      {place:"doshisha", text:"캠퍼스 출입이 되는지 미리 확인"},
       {text:"교토고쇼는 이날 휴관이라 3일차 오전으로 옮김"},
       {free:["inari","kinkaku","kiyomizu"], text:"이 중에서 골라서 방문"},
       {text:"저녁 식사 → 숙소"}
     ]},
     {id:"d3", label:"3일차", title:"교토 → 오사카", items:[
-      {place:"gosho", text:"9:00 개문에 맞춰 관람"},
+      {place:"doshisha", text:"캠퍼스 출입이 되는지 미리 확인"},
+      {place:"gosho", text:"시비를 본 뒤 관람 (9:00 개문)"},
       {text:"숙소 체크아웃(11:00까지) → 기차로 오사카 이동 → 짐 맡기기"},
       {place:"pokeumeda"},
       {place:"chiikawa"},
