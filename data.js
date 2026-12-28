@@ -133,7 +133,7 @@ window.TRIP = {
       {place:"unasho", text:"점심 장어덮밥 (히로카와는 월요일 휴무라 대신 넣음)"},
       {place:"doshisha", text:"캠퍼스 출입이 되는지 미리 확인"},
       {text:"교토고쇼는 이날 휴관이라 3일차 오전으로 옮김"},
-      {text:"자유일정: 금각사 · 후시미 이나리 신사 중에서 선택"},
+      {free:["inari","kinkaku","kiyomizu"], text:"이 중에서 골라서 방문"},
       {text:"저녁 식사 → 숙소"}
     ]},
     {id:"d3", label:"3일차", title:"교토 → 오사카", items:[
@@ -146,8 +146,7 @@ window.TRIP = {
     ]},
     {id:"d4", label:"4일차", title:"오사카 → 귀국", items:[
       {text:"체크아웃 후 짐은 호텔에 맡기기"},
-      {place:"castle"},
-      {place:"tennoji"},
+      {free:["castle","tennoji"], text:"오사카에서 자유롭게"},
       {text:"15:00쯤 짐을 찾아 난바에서 공항으로 이동"},
       {text:"간사이공항 출발(저녁)"}
     ]}

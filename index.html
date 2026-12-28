@@ -74,6 +74,10 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
 h2{font-size:1.05rem;margin:4px 0 10px}
 .pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);color:#fff;font-size:12px;font-weight:700}
 .pin span{transform:rotate(45deg)}
+.freepin{width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:3px dashed var(--accent);background:rgba(255,255,255,.8);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700}
+.flow svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;color:var(--ink)}
+.flow text{fill:var(--ink);font-size:14px}
+.free{border:2px dashed var(--accent);border-radius:18px;padding:10px;margin-bottom:10px}
 form textarea,.card textarea{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;resize:vertical}
 form input,form select{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
 @media(max-width:480px){main{padding:0 12px 18px}.card{padding:10px 9px}.acts{gap:3px}.acts button,.acts a{font-size:.72rem}.acts button{padding:2px 5px}.acts a.more{padding:2px 5px}}
@@ -114,6 +118,9 @@ let plan = null, warned = false;
 try { plan = JSON.parse(localStorage.getItem(PKEY)); } catch(e) {}
 if (!plan || typeof plan !== "object") plan = null;
 const itemsOf = id => plan ? (Array.isArray(plan[id]) ? plan[id] : []) : (T.days.find(d => d.id === id)?.items || []);
+// 한 항목이 가리키는 장소들 (자유일정은 free:[...])
+const idsOf = x => x.place ? [x.place] : Array.isArray(x.free) ? x.free : [];
+const inDay = (d, id) => itemsOf(d).some(x => idsOf(x).includes(id));
 function editPlan(id, fn) {
   if (!unlocked) return;
   if (!plan) { plan = {}; T.days.forEach(d => plan[d.id] = d.items.map(x => ({...x}))); }
@@ -125,12 +132,12 @@ function editPlan(id, fn) {
 
 // 잠금: 일정 편집(일차 배정·순서·빼기)은 비밀번호를 입력해야 열립니다. 페이지를 열 때마다 잠긴 상태로 시작합니다.
 const PW = "1234";
-// 일차별 숙소: top은 그 날 아침 출발 숙소, bottom은 그 날 밤 숙소
+// 일차별 출발점·숙소: top은 그 날 시작하는 곳, bottom은 그 날 밤 숙소
 const STAYS = {
-  d1: {bottom:["tawara", "오늘 숙박 (1박째)"]},
-  d2: {bottom:["tawara", "오늘 숙박 (2박째)"]},
-  d3: {bottom:["osakahotel", "오늘 숙박 (3박째) · 아침에 타와라안 체크아웃 후 이동"]},
-  d4: {top:["osakahotel", "아침 체크아웃 → 귀국"]}
+  d1: {top:["kix", "🛬 1일차 시작 · 도착(오전)"], bottom:["tawara", "🏠 오늘 숙박 (1박째)"]},
+  d2: {top:["tawara", "🚩 2일차 시작 · 교토 숙소에서 출발"], bottom:["tawara", "🏠 오늘 숙박 (2박째)"]},
+  d3: {top:["tawara", "🚩 3일차 시작 · 교토 숙소에서 출발"], bottom:["osakahotel", "🏠 오늘 숙박 (3박째) · 아침에 타와라안 체크아웃 후 이동"]},
+  d4: {top:["osakahotel", "🚩 4일차 시작 · 오사카 숙소에서 출발"]}
 };
 // 카카오톡 오픈채팅(1:1) 링크를 넣으면 '카카오톡 채팅방 열기' 버튼이 나타납니다. 비워 두면 버튼이 숨겨집니다.
 // 예: "https://open.kakao.com/o/xxxxxxxx"  ※ 이 주소는 공개 페이지에 그대로 보입니다.
@@ -207,9 +214,9 @@ function card(id, p, extra = {}) {
       <button data-mv="up" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}" ${extra.ord.i === 0 ? "disabled" : ""}>▲ 위로</button>
       <button data-mv="down" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}" ${extra.ord.i === extra.ord.n - 1 ? "disabled" : ""}>▼ 아래로</button>
       <button class="del" data-mv="del" data-day="${esc(extra.ord.day)}" data-idx="${extra.ord.i}">일차에서 빼기</button></div>`
-    : assignable(p) && !unlocked ? (() => { const ds = T.days.filter(d => itemsOf(d.id).some(x => x.place === id)).map(d => d.label); return ds.length ? `<div class="asg">📅 ${esc(ds.join(", "))}</div>` : ""; })()
+    : assignable(p) && !unlocked ? (() => { const ds = T.days.filter(d => inDay(d.id, id)).map(d => d.label); return ds.length ? `<div class="asg">📅 ${esc(ds.join(", "))}</div>` : ""; })()
     : assignable(p) ? `<div class="assign">일차 배정: ${T.days.map(d => {
-        const on = itemsOf(d.id).some(x => x.place === id);
+        const on = inDay(d.id, id);
         return `<button data-as="${esc(id)}" data-day="${esc(d.id)}" class="${on ? "on" : ""}" title="${esc(d.label)}에 ${on ? "빼기" : "넣기"}">${esc(d.label.replace("일차", ""))}${on ? " ✓" : ""}</button>`;
       }).join("")}</div>` : ""}
     </div>`;
@@ -245,7 +252,9 @@ async function sendWish(mode) {
 function planCode() {
   const q = s => JSON.stringify(String(s ?? ""));
   const lines = T.days.map(d => {
-    const its = itemsOf(d.id).map(x => x.place
+    const its = itemsOf(d.id).map(x => x.free
+      ? `{free:${JSON.stringify(x.free.filter(id => T.places[id]))}, text:${q(x.text)}}`
+      : x.place
       ? (T.places[x.place] ? `{${x.time ? "time:" + q(x.time) + ", " : ""}place:${q(x.place)}${x.text ? ", text:" + q(x.text) : ""}}` : `/* 직접 추가한 후보 '${(find(x.place) || {}).name || x.place}'는 data.js places에 먼저 등록해야 합니다 */`)
       : `{time:${q(x.time)}, text:${q(x.text)}}`).filter(Boolean);
     return `    {id:${q(d.id)}, label:${q(d.label)}, title:${q(d.title)}, items:[${its.length ? "\n      " + its.join(",\n      ") + "\n    " : ""}]}`;
@@ -253,7 +262,8 @@ function planCode() {
   return "  days: [\n" + lines.join(",\n") + "\n  ]";
 }
 const markers = {};
-function pin(p, label) {
+function pin(p, label, free) {
+  if (free) return L.divIcon({className:"", iconSize:[34,34], iconAnchor:[17,17], popupAnchor:[0,-16], html:`<div class="freepin">✓</div>`});
   const color = p.type === "숙소" ? "#1f4e79" : p.type === "교통" ? "#333" : p.type === "후보" ? "#c79100" : MC[p.mark] || "#9b2d20";
   return L.divIcon({className:"", iconSize:[28,28], iconAnchor:[14,30], popupAnchor:[0,-28],
     html:`<div class="pin" style="background:${color}"><span>${p.type === "숙소" ? "🏠" : label}</span></div>`});
@@ -261,20 +271,59 @@ function pin(p, label) {
 function draw(entries, route) {
   if (!map) return;
   layer.clearLayers(); for (const k in markers) delete markers[k];
-  const pts = [];
-  entries.forEach(([id, p, label]) => {
+  const pts = [], line = [];
+  entries.forEach(([id, p, label, free]) => {
     pts.push([p.lat, p.lng]);
+    if (!free) line.push([p.lat, p.lng]);
     if (markers[id]) return;
-    markers[id] = L.marker([p.lat, p.lng], {icon: pin(p, label), zIndexOffset: p.type === "숙소" ? 2000 : 0}).addTo(layer)
+    markers[id] = L.marker([p.lat, p.lng], {icon: pin(p, label, free), zIndexOffset: p.type === "숙소" ? 2000 : 0}).addTo(layer)
       .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.jp || "")}`);
   });
-  if (route && pts.length > 1) L.polyline(pts, {color:"#9b2d20", weight:3, opacity:.5, dashArray:"6 8"}).addTo(layer);
-  if (pts.length) map.fitBounds(pts, {padding:[35,35], maxZoom:15});
+  if (route && line.length > 1) L.polyline(line, {color:"#9b2d20", weight:3, opacity:.5, dashArray:"6 8"}).addTo(layer);
+  // 먼 공항은 지도 확대 범위에서만 제외(핀과 선은 그대로 표시)
+  const near = () => entries.filter(([id]) => id !== "kix").map(([, p]) => [p.lat, p.lng]);
+  const fit = route && near().length ? near() : pts;
+  if (fit.length) map.fitBounds(fit, {padding:[35,35], maxZoom:15});
+}
+
+// 손그림 방식의 하루 동선: 번호 동그라미를 선으로 잇고, 자유일정은 점선 동그라미 안에 ✓로 표시
+function flowSvg(dayId, its) {
+  const stay = pos => { const s = (STAYS[dayId] || {})[pos]; return s && T.places[s[0]] ? {stay:s[0]} : null; };
+  const nodes = [stay("top")];
+  let n = 0;
+  its.forEach(x => {
+    if (x.free) { const names = x.free.map(id => find(id)?.name).filter(Boolean); if (names.length) nodes.push({free:names}); }
+    else if (x.place && find(x.place) && x.place !== "kix") nodes.push({num:++n, name:find(x.place).name});
+  });
+  nodes.push(stay("bottom") || (dayId === "d4" ? {stay:"kix"} : null));
+  let y = 8, prev = null, lines = "", marks = "";
+  const txt = (x, ty, s, extra = "") => `<text x="${x}" y="${ty}" ${extra}>${esc(s)}</text>`;
+  nodes.filter(Boolean).forEach(node => {
+    let top, bottom, x = 34;
+    if (node.free) {
+      const r = Math.max(72, node.free.length * 22 + 26), cx = 185, cy = y + r + 6;
+      marks += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="10 9"/>` +
+        node.free.map((s, i) => txt(cx, cy + (i - (node.free.length - 1) / 2) * 30 + 5, "✓ " + s, 'text-anchor="middle"')).join("") +
+        txt(cx, cy + r + 24, "자유일정", 'text-anchor="middle" font-weight="700" font-size="17"');
+      x = cx; top = cy - r; bottom = cy + r + 32;
+    } else {
+      const cy = y + 20;
+      if (node.num) marks += `<circle cx="${x}" cy="${cy}" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/>` +
+        txt(x, cy + 6, node.num, 'text-anchor="middle" font-weight="700" font-size="17"') + txt(x + 30, cy + 5, node.name);
+      else marks += txt(x, cy + 5, node.stay === "kix" ? "공항" : "숙소", 'text-anchor="middle" font-weight="700" font-size="17" style="fill:var(--accent)"') +
+        txt(x + 30, cy + 5, T.places[node.stay].name, 'style="fill:var(--accent)"');
+      top = cy - 18; bottom = cy + 18;
+    }
+    if (prev) lines += `<line x1="${prev.x}" y1="${prev.y}" x2="${x}" y2="${top - 4}" stroke="currentColor" stroke-width="2"/>`;
+    prev = {x, y:bottom + 4};
+    y = bottom + 30;
+  });
+  return prev ? `<div class="card flow"><svg viewBox="0 0 340 ${y - 18}" role="img" aria-label="하루 동선 그림">${lines}${marks}</svg></div>` : "";
 }
 
 function render() {
   $("#tabs").innerHTML = TABS.map(([id, l]) => {
-    const n = T.days.some(d => d.id === id) ? itemsOf(id).filter(x => x.place).length : 0;
+    const n = T.days.some(d => d.id === id) ? itemsOf(id).flatMap(idsOf).length : 0;
     return `<button data-tab="${id}" class="${id === tab ? "on" : ""}">${esc(l)}${n ? ` (${n})` : ""}</button>`;
   }).join("");
   const day = T.days.find(d => d.id === tab);
@@ -286,14 +335,22 @@ function render() {
     const stayCard = pos => {
       const s = (STAYS[day.id] || {})[pos];
       if (!s || !T.places[s[0]] || its.some(x => x.place === s[0])) return "";
-      entries.push([s[0], T.places[s[0]], "🏠"]);
-      return card(s[0], T.places[s[0]], {text:"🏠 " + s[1], fixed:true});
+      entries.push([s[0], T.places[s[0]], s[0] === "kix" ? "✈" : "🏠"]);
+      return card(s[0], T.places[s[0]], {text:s[1], fixed:true});
     };
     const stayTop = stayCard("top");
     const planBar = `<div class="card move" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="hint">${plan ? "📌 이 기기에 저장된 일정을 보고 있습니다." : "처음 상태(data.js 기준)입니다."}</span>${plan && unlocked ? `<button data-reset="1">🔄 초기화</button>` : plan ? `<span class="hint">초기화는 🔒 잠금을 풀어야 합니다</span>` : ""}</div>`;
-    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""} (${its.filter(x => x.place).length})</h2>` + planBar + stayTop +
+    html = `<h2>${esc(day.label)}${day.title ? " · " + esc(day.title) : ""} (${its.flatMap(idsOf).length})</h2>` + flowSvg(day.id, its) + planBar + stayTop +
       (its.length ? "" : `<div class="card move">아직 비어 있습니다. ${unlocked ? "교토·오사카·식당·숙소 탭의 장소 카드에서 <b>일차 배정</b> 버튼을 눌러 담아 보세요." : "오른쪽 위 🔒 버튼에서 비밀번호로 잠금을 풀면 장소를 담을 수 있습니다."}</div>`) +
       its.map((it, i) => {
+        if (it.free) {
+          const cards = it.free.map(id => { const p = find(id); if (!p) return ""; entries.push([id, p, "✓", true]); return card(id, p, {fixed:true}); }).join("");
+          const ord = !unlocked ? "" : `<div class="ord">
+            <button data-mv="up" data-day="${esc(day.id)}" data-idx="${i}" ${i === 0 ? "disabled" : ""}>▲ 위로</button>
+            <button data-mv="down" data-day="${esc(day.id)}" data-idx="${i}" ${i === its.length - 1 ? "disabled" : ""}>▼ 아래로</button>
+            <button class="del" data-mv="del" data-day="${esc(day.id)}" data-idx="${i}">자유일정 빼기</button></div>`;
+          return `<div class="free"><b>◌ 자유일정</b> <span class="hint">${esc(it.text)}</span>${ord}${cards}</div>`;
+        }
         if (!it.place) return `<div class="card move"><span class="time">${esc(it.time)}</span>${esc(it.text)}</div>`;
         const p = find(it.place);
         if (!p) return `<div class="card move">(삭제되었거나 찾을 수 없는 장소: ${esc(it.place)}) <div class="ord"><button class="del" data-mv="del" data-day="${esc(day.id)}" data-idx="${i}">일차에서 빼기</button></div></div>`;
@@ -383,7 +440,12 @@ document.addEventListener("click", e => {
   else if (b.dataset.as && unlocked) {
     const id = b.dataset.as, d = b.dataset.day;
     editPlan(d, arr => {
-      if (arr.some(x => x.place === id)) { for (let i = arr.length - 1; i >= 0; i--) if (arr[i].place === id) arr.splice(i, 1); }
+      if (arr.some(x => idsOf(x).includes(id))) {
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (arr[i].place === id) arr.splice(i, 1);
+          else if (arr[i].free) { const rest = arr[i].free.filter(v => v !== id); if (rest.length) arr[i] = {...arr[i], free:rest}; else arr.splice(i, 1); }
+        }
+      }
       else arr.push({place:id});
     });
     const ys = scrollY; render(); scrollTo(0, ys);
@@ -405,7 +467,7 @@ document.addEventListener("click", e => {
   }
   else if (b.id === "pexp") {
     const out = {}, used = {};
-    T.days.forEach(d => { out[d.id] = itemsOf(d.id).map(x => ({...x})); out[d.id].forEach(x => { if (x.place && !T.places[x.place]) { const s = saved.find(c => c.id === x.place); if (s) used[s.id] = s; } }); });
+    T.days.forEach(d => { out[d.id] = itemsOf(d.id).map(x => ({...x})); out[d.id].flatMap(idsOf).forEach(id => { if (!T.places[id]) { const s = saved.find(c => c.id === id); if (s) used[s.id] = s; } }); });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify({plan:out, candidates:Object.values(used)}, null, 2)], {type:"application/json"}));
     a.download = "kyoto-plan.json"; a.click(); URL.revokeObjectURL(a.href);
@@ -462,6 +524,7 @@ document.addEventListener("change", async e => {
       T.days.forEach(d => {
         next[d.id] = (Array.isArray(src[d.id]) ? src[d.id] : []).flatMap(x => {
           if (x && typeof x.place === "string" && find(x.place)) return [{place:x.place, ...(x.time ? {time:String(x.time)} : {}), ...(x.text ? {text:String(x.text)} : {})}];
+          if (x && Array.isArray(x.free)) return [{free:x.free.filter(v => typeof v === "string" && find(v)), text:String(x.text || "")}];
           if (x && !x.place && typeof x.text === "string") return [{time:String(x.time || ""), text:x.text}];
           dropped++; return [];
         });
