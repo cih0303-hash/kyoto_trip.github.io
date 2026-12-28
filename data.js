@@ -10,7 +10,7 @@ window.TRIP = {
     doshisha: {city:"교토", mark:"##", name:"도시샤대학 윤동주 시비", jp:"同志社大学 尹東柱詩碑",
                hanja:"尹(윤, 성씨) 東(동, 동녘) 柱(주, 기둥) 詩(시, 시) 碑(비, 비석)",
                type:"관광", lat:35.0298, lng:135.7607, check:"미확인",
-               addr:"Kamigyo Ward, Kyoto, 602-0898", note:"이마데가와 캠퍼스 · 연초 캠퍼스 출입 여부 확인 필요"},
+               addr:"Kamigyo Ward, Kyoto, 602-0898", note:"이마데가와 캠퍼스 · 연말연시에 정문·서문이 닫히면 들어갈 수 없음 → 방문 전 대학에 문의 (+81-75-251-3043, ct-imade@doshisha-ep.co.jp)"},
     gosho:    {city:"교토", mark:"##", name:"교토고쇼 (경복궁과 같은 곳)", jp:"京都御所",
                hanja:"御(어, 임금) 所(소, 곳)", type:"관광", lat:35.0254, lng:135.7621, check:"일부",
                addr:"Kyotogyoen, Kamigyo Ward, Kyoto, 602-0881",
@@ -36,8 +36,8 @@ window.TRIP = {
     kitano:   {city:"교토", mark:"#", name:"기타노텐만구 (학자의 신사)", jp:"北野天満宮",
                hanja:"北(북, 북녘) 野(야, 들) 天(천, 하늘) 滿(만, 찰) 宮(궁, 집)",
                type:"관광", lat:35.0312, lng:135.7351, addr:"Bakurocho, Kamigyo Ward, Kyoto, 602-8386"},
-    museum:   {city:"교토", mark:"#", name:"교토국립박물관", jp:"京都国立博物館", type:"관광", lat:34.9900, lng:135.7731, check:"미확인",
-               addr:"527 Chayacho, Higashiyama Ward, Kyoto, 605-0931", note:"산주산겐도 바로 옆 · 연초 휴관일 확인 필요"},
+    museum:   {city:"교토", mark:"##", name:"교토국립박물관", jp:"京都国立博物館", type:"관광", lat:34.9900, lng:135.7731, check:"미확인",
+               addr:"527 Chayacho, Higashiyama Ward, Kyoto, 605-0931", hanja:"京(경, 서울) 都(도, 도읍) 國(국, 나라) 立(립, 설) 博(박, 넓을) 物(물, 만물) 館(관, 객사)", note:"산주산겐도 바로 옆 · 9:30~17:00(입관 16:30) · 월요일 휴관", url:"https://www.kyohaku.go.jp/jp/"},
     kinkaku:  {city:"교토", mark:"#", name:"금각사", jp:"金閣寺", hanja:"金(금, 쇠) 閣(각, 누각) 寺(사, 절)",
                type:"관광", lat:35.0394, lng:135.7292, check:"일부",
                addr:"1 Kinkakujicho, Kita Ward, Kyoto, 603-8361", note:"9:00~17:00, 연중무휴 · 500엔 · 기타노텐만구와 가까움"},
@@ -58,10 +58,22 @@ window.TRIP = {
     hirokawa: {city:"교토", mark:"@", name:"우나기 히로카와 (장어구이)", jp:"うなぎ屋 廣川", hanja:"廣(광, 넓을) 川(천, 내)",
                type:"식당", lat:35.0168, lng:135.6770, check:"미확인",
                addr:"44-1 Sagatenryuji Kitatsukurimichicho, Ukyo Ward, Kyoto, 616-8374",
-               note:"줄이 매우 긴 인기점 · 예약 권장 · 정기 휴무와 연초 영업 확인 필요"},
+               note:"월요일 정기 휴무 → 2일차에는 이용 불가 · 완전 예약제로 안내됨"},
     yano:     {city:"교토", mark:"@", name:"일본요리 야노", jp:"日本料理 矢野 (표기 추정)", hanja:"矢(시, 화살) 野(야, 들)",
                type:"식당", lat:35.0049, lng:135.7662, check:"미확인",
                addr:"436 Uoyacho, Nakagyo Ward, Kyoto, 604-0984", note:"숙소에서 걸어갈 수 있는 거리 · 영업시간·예약 확인 필요"},
+
+    momak:    {city:"교토", mark:"#", name:"교토국립근대미술관", jp:"京都国立近代美術館", type:"관광", lat:35.0125, lng:135.7822, check:"일부",
+               hanja:"近(근, 가까울) 代(대, 시대) 美(미, 아름다울) 術(술, 재주) 館(관, 객사)",
+               addr:"26-1 Okazaki Enshojicho, Sakyo Ward, Kyoto, 606-8344",
+               note:"10:00~18:00(금요일 20:00) · 월요일·연말연시 휴관 → 1일차는 휴관, 3일차 오전은 가능"},
+    mimizuka: {city:"교토", mark:"##", name:"귀무덤 (미미즈카)", jp:"耳塚", hanja:"耳(이, 귀) 塚(총, 무덤)", type:"관광", lat:34.9915, lng:135.7704,
+               addr:"Chayacho, Higashiyama Ward, Kyoto", note:"도요쿠니 신사 앞 · 교토국립박물관에서 도보 거리 · 핀 위치는 대략값"},
+    kamogawa: {city:"교토", mark:"##", name:"가모강 산책", jp:"鴨川", hanja:"鴨(압, 오리) 川(천, 내)", type:"관광", lat:35.0040, lng:135.7715,
+               addr:"Kamogawa, Shijo Ohashi, Kyoto", note:"시조~산조 사이가 걷기 좋음 · 핀 위치는 대략값"},
+    unasho:   {city:"교토", mark:"@", name:"숯불장어 우나쇼 아라시야마점", jp:"炭焼鰻 鰻匠 嵐山店", hanja:"鰻(만, 뱀장어) 匠(장, 장인)", type:"식당", lat:35.0178, lng:135.6808, check:"일부",
+               addr:"4-10 Sagatenryuji Kurumamichicho, Ukyo Ward, Kyoto",
+               note:"11:00~20:00(L.O. 19:00), 정기 휴무 없음으로 안내 · 연초 영업은 확인 필요"},
 
     // ── 숙소·교통
     tawara:   {city:"교토", name:"타와라안 (마치야 숙소)", jp:"京都たわら庵", hanja:"庵(암, 암자)", type:"숙소", lat:35.0125, lng:135.7652, check:"일부",
@@ -93,18 +105,52 @@ window.TRIP = {
                addr:"1-1-88 Oyodonaka, Kita Ward, Osaka (梅田スカイビル 39·40F·옥상)",
                note:"9:30~22:30(최종 입장 22:00) · 입장료 어른 2,000엔 · JR 오사카역에서 도보 약 7분 · 저녁·야경 추천 · 핀 위치는 대략값",
                url:"https://www.skybldg.co.jp"},
+    chiikawa: {city:"오사카", mark:"##", name:"치이카와 굿즈샵 우메다점 (치이카와 랜드)", q:"치이카와랜드 우메다", jp:"ちいかわらんど 大阪梅田店", type:"관광", lat:34.7057, lng:135.4983, check:"확인",
+               addr:"阪急三番街 South Building B1F, 1-1-3 Shibata, Kita Ward, Osaka 530-0012", note:"10:00~21:00 · 혼잡한 날은 정리권을 나눠 줄 수 있음 · 핀 위치는 대략값"},
+    tennoji:  {city:"오사카", mark:"##", name:"덴노지 공원", jp:"天王寺公園", hanja:"天(천, 하늘) 王(왕, 임금) 寺(사, 절)", type:"관광", lat:34.6502, lng:135.5108,
+               addr:"Chausuyamacho, Tennoji Ward, Osaka", note:"핀 위치는 대략값"},
     // ── 오사카 (Claude 제안, 아직 미정)
     shinsai:  {city:"오사카", mark:"제안", name:"신사이바시", jp:"心斎橋筋商店街", type:"관광", lat:34.6723, lng:135.5013},
-    dotonbori:{city:"오사카", mark:"제안", name:"도톤보리", jp:"道頓堀", type:"관광", lat:34.6687, lng:135.5013},
+    dotonbori:{city:"오사카", mark:"##", name:"도톤보리 (글리코상 거리)", q:"도톤보리 글리코상", jp:"道頓堀 グリコサイン", type:"관광", lat:34.6687, lng:135.5013},
     mizuno:   {city:"오사카", mark:"제안", name:"미즈노 (오코노미야키)", jp:"美津の", type:"식당", lat:34.6684, lng:135.5030, check:"일부", note:"11:00~22:00 안내 · 연초 영업 확인"},
     kuromon:  {city:"오사카", mark:"제안", name:"구로몬 시장", jp:"黒門市場", type:"식당", lat:34.6654, lng:135.5064, check:"미확인"}
   },
-  // 일정은 아직 비어 있습니다. 정해지면 items에 {time:"09:00", place:"장소키", text:"메모"} 형태로 채웁니다.
+  // items: {place:"장소키", text:"메모"} 또는 {text:"메모"}
   days: [
-    {id:"d1", label:"1일차", title:"", items:[]},
-    {id:"d2", label:"2일차", title:"", items:[]},
-    {id:"d3", label:"3일차", title:"", items:[]},
-    {id:"d4", label:"4일차", title:"", items:[]}
+    {id:"d1", label:"1일차", title:"교토 히가시야마", items:[
+      {text:"간사이공항 도착(오전) → 교토 이동"},
+      {text:"숙소에 짐 맡기기 (체크인 16:00 전 보관이 되는지 미리 문의)"},
+      {text:"점심 식사"},
+      {place:"sanjusan", text:"접수 마감 15:30 · 먼저 들르기"},
+      {place:"museum"},
+      {place:"mimizuka"},
+      {place:"kiyomizu"},
+      {place:"kamogawa", text:"내려와서 강변 산책"},
+      {text:"저녁 식사 → 숙소"}
+    ]},
+    {id:"d2", label:"2일차", title:"아라시야마 · 도시샤", items:[
+      {place:"chikurin", text:"아침 일찍"},
+      {place:"unasho", text:"점심 장어덮밥 (히로카와는 월요일 휴무라 대신 넣음)"},
+      {place:"doshisha", text:"캠퍼스 출입이 되는지 미리 확인"},
+      {text:"교토고쇼는 이날 휴관이라 3일차 오전으로 옮김"},
+      {text:"자유일정: 금각사 · 후시미 이나리 신사 중에서 선택"},
+      {text:"저녁 식사 → 숙소"}
+    ]},
+    {id:"d3", label:"3일차", title:"교토 → 오사카", items:[
+      {place:"gosho", text:"9:00 개문에 맞춰 관람"},
+      {text:"숙소 체크아웃(11:00까지) → 기차로 오사카 이동 → 짐 맡기기"},
+      {place:"pokeumeda"},
+      {place:"chiikawa"},
+      {place:"dotonbori", text:"저녁 식사와 글리코상 거리"},
+      {text:"숙소"}
+    ]},
+    {id:"d4", label:"4일차", title:"오사카 → 귀국", items:[
+      {text:"체크아웃 후 짐은 호텔에 맡기기"},
+      {place:"castle"},
+      {place:"tennoji"},
+      {text:"15:00쯤 짐을 찾아 난바에서 공항으로 이동"},
+      {text:"간사이공항 출발(저녁)"}
+    ]}
   ]
 };
 
