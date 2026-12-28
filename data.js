@@ -135,7 +135,8 @@ window.TRIP = {
     {id:"d3", label:"3일차", title:"교토 → 오사카", items:[
       {place:"doshisha", text:"캠퍼스 출입이 되는지 미리 확인"},
       {place:"gosho", text:"시비를 본 뒤 관람 (9:00 개문)"},
-      {text:"숙소 체크아웃(11:00까지) → 기차로 오사카 이동 → 짐 맡기기"},
+      {text:"교토 숙소 체크아웃(11:00까지) → 기차로 오사카 이동"},
+      {place:"osakahotel", text:"숙소 체크인 (15:00부터 · 더 일찍 도착하면 짐 보관 가능 여부 문의)"},
       {place:"pokeumeda"},
       {place:"chiikawa"},
       {place:"dotonbori", text:"저녁 식사와 글리코상 거리"},

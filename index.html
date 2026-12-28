@@ -292,7 +292,7 @@ function flowSvg(dayId, its) {
   let n = 0;
   its.forEach(x => {
     if (x.free) { const names = x.free.map(id => find(id)?.name).filter(Boolean); if (names.length) nodes.push({free:names}); }
-    else if (x.place && find(x.place) && x.place !== "kix") nodes.push(find(x.place).type === "숙소" ? {stay:x.place, memo:" · 짐 맡기기"} : {num:++n, name:find(x.place).name});
+    else if (x.place && find(x.place) && x.place !== "kix") nodes.push(find(x.place).type === "숙소" ? {stay:x.place, memo:dayId === "d1" ? " · 짐 맡기기" : " · 체크인"} : {num:++n, name:find(x.place).name});
   });
   nodes.push(stay("bottom") || (dayId === "d4" ? {stay:"kix"} : null));
   let y = 8, prev = null, lines = "", marks = "";
